@@ -134,12 +134,15 @@ Model / Runtime & Size & Ops (Cust.) & Key Cosine & Extra Metric \\
 Sequential open-loop registration without global bundle adjustment or loop closure accumulates modest rotation drift over ${\sim}95^\circ$ DSLR arcs (RRE $11.6^\circ$--$14.3^\circ$ despite $3.5$--$10.8$\,cm ATE), largely bounded by monocular \texttt{MoGe-2} depth-scale consistency rather than matcher noise (mean RANSAC inlier ratios remain $86.7\%$--$89.0\%$ under \texttt{RaCo}+\texttt{ALIKED-N16}+\texttt{LightGlue+}). On CPU, 3-thread \texttt{LiteRT} extraction takes $3.51$\,s (\texttt{RaCo}) + $0.51$\,s (\texttt{ALIKED-N16}) per frame and $1.31$\,s per \texttt{LightGlue+} pair; mobile GPU/NPU delegates and INT8 calibration will accelerate throughput further while addressing the $3.66\%$ \texttt{MoGe-2} INT8 scale-head shift. Overall, CoGlue3R demonstrates that high-resolution metric monocular 3D reconstruction with full learned covariance-guided matching runs cleanly in pure \texttt{JAX + einops} and pure \texttt{TFLITE\_BUILTINS} \texttt{LiteRT} with exact parity, $4.82\times$--$6.01\times$ relief recovery, and bounded $O(1)$ host memory.
 
 \FloatBarrier
+{\footnotesize
 \begin{thebibliography}{9}
-\bibitem{moge2} R. Wang \emph{et al.}, ``MoGe-2: Accurate Monocular Geometry with Metric Scale and Sharp Details,'' \emph{NeurIPS}, 2025.
-\bibitem{raco} RaCo Authors, ``RaCo: Ranking and Covariance for Practical Learned Keypoints,'' \emph{3DV}, 2026.
-\bibitem{aliked} X. Zhao, X. Wu, W. Chen, P. C. Y. Chen, Q. Xu, and Z. Li, ``ALIKED: A Lighter Keypoint and Descriptor Extraction Network via Deformable Transformation,'' \emph{IEEE Trans.\ Instrumentation and Measurement}, 2023.
-\bibitem{lightglue} P. Lindenberger, P.-E. Sarlin, and M. Pollefeys, ``LightGlue: Local Feature Matching at Light Speed,'' \emph{ICCV}, 2023.
-\bibitem{photon} PHOTON Authors, ``PHOTON: Sparse Attention for High-Resolution Visual Transformers,'' \emph{ACL}, 2026.
+\setlength{\itemsep}{2pt plus 1pt}
+\bibitem{moge2} R. Wang, S. Xu, Y. Dong, Y. Deng, J. Xiang, Z. Lv, G. Sun, X. Tong, and J. Yang, ``MoGe-2: Accurate Monocular Geometry with Metric Scale and Sharp Details,'' \emph{NeurIPS}, vol.~38, pp.~40377--40408, 2025.
+\bibitem{raco} A. Shenoi, P. Lindenberger, P.-E. Sarlin, and M. Pollefeys, ``RaCo: Ranking and Covariance for Practical Learned Keypoints,'' \emph{3DV}, pp.~267--276, 2026.
+\bibitem{aliked} X. Zhao, X. Wu, W. Chen, P. C. Y. Chen, Q. Xu, and Z. G. Li, ``ALIKED: A Lighter Keypoint and Descriptor Extraction Network via Deformable Transformation,'' \emph{IEEE Trans.\ Instrumentation and Measurement}, vol.~72, pp.~1--16, 2023.
+\bibitem{lightglue} P. Lindenberger, P.-E. Sarlin, and M. Pollefeys, ``LightGlue: Local Feature Matching at Light Speed,'' \emph{ICCV}, pp.~17581--17592, 2023.
+\bibitem{photon} Y. Ichikawa, N. Takagi, T. Nakagawa, Y. Kanazawa, and A. Sakai, ``PHOTON: Hierarchical Autoregressive Modeling for Lightspeed and Memory-Efficient Language Generation,'' \emph{ACL}, pp.~38365--38383, 2026.
 \end{thebibliography}
+}
 
 \end{document}

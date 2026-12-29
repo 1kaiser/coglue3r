@@ -10,7 +10,7 @@
 
 Pure **`JAX + einops`** + pure **`TFLITE_BUILTINS` `LiteRT` (`.tflite`)** monocular-to-3D reconstruction pipeline with **zero PyTorch at runtime**, **zero standalone scripts**, and **zero `try:` blocks** — running identically across **Google Colab** (on Hugging Face [`1kaiser/NERF_360`](https://huggingface.co/datasets/1kaiser/NERF_360)), **native Android mobile devices** (`apps/android/`), and a **self-contained single-HTML Web Worker app** ([`apps/web/coglue3r_web.html`](apps/web/coglue3r_web.html)).
 
-**Jump to:** [🎞️ Walkthrough GIF](#walkthrough) · [📱 Mobile App & Releases](#releases) · [🗺️ Timeline & Roadmap](#roadmap) · [📄 Article Draft](#paper) · [🧩 Details, Web App & Benchmarks](#details) · [📚 Citations](#citations)
+**Jump to:** [🎞️ Walkthrough GIF](#walkthrough) · [🖼️ Visual Gallery](#gallery) · [📱 Mobile App & Releases](#releases) · [🗺️ Timeline & Roadmap](#roadmap) · [📄 Article Draft](#paper) · [🧩 Details, Web App & Benchmarks](#details) · [📚 Citations](#citations)
 
 <p align="center">
   <img src="assets/figures/overview.png" width="96%" alt="CoGlue3R decoupled metric 3D reconstruction overview with RaCo + ALIKED-N16 + LightGlue+ LiteRT FP16"/>
@@ -25,7 +25,42 @@ Pure **`JAX + einops`** + pure **`TFLITE_BUILTINS` `LiteRT` (`.tflite`)** monocu
   <img src="assets/gifs/pinecone_steps_explainer.gif" width="94%" alt="High-resolution CoGlue3R step-by-step walkthrough: metric depth relief wipe, sequential ICP appending to O(1)-RAM disk master, and metric GLB export"/>
 </p>
 
+<p align="center">
+  <img src="assets/figures/pinecone_steps_keyframes.png" width="94%" alt="CoGlue3R step-by-step keyframe summary strip: global/tiled depth, RaCo+LightGlue+ correspondences, ICP registration, and metric GLB export"/>
+</p>
+
 Every stage shown above uses real outputs from `1kaiser/NERF_360` (`pinecone`, 16 DSLR frames, `1 unit = 1 meter`), zero synthetic geometry: (1) dual-resolution metric depth & `3×3` IRLS relief fusion (`5.12×` `LapVar`), (2) `RaCo + ALIKED-N16 + LightGlue+` LiteRT FP16 covariance-weighted matching (`86.7%`–`89.0%` mean RANSAC inliers), (3) `jax.vmap` `Sim(3)` + `5°`-guarded Tukey point-to-plane ICP appended sequentially to an `O(1)`-RAM binary disk master, and (4) metric `.ply` / `.glb` export audited against COLMAP `sparse/0`.
+
+---
+
+<a id="gallery"></a>
+## 🖼️ Visual Results, Asset Figures & Explainer GIFs
+
+<p align="center">
+  <img src="assets/figures/progressive.png" width="94%" alt="CF-3DGS style 3-tier progressive 16-frame appending diagram on pinecone"/>
+</p>
+
+<p align="center">
+  <img src="assets/figures/colmap_audit.png" width="94%" alt="CoGlue3R quantitative COLMAP sparse/0 audit and pure TFLITE_BUILTINS LiteRT parity"/>
+</p>
+
+### 🎞️ Explainer GIF Gallery
+
+| `RaCo` + `LightGlue+` + `Sim(3)` ICP Explainer | Tiled 4K `RoMa` vs `RaCo` |
+| :---: | :---: |
+| ![RaCo ICP Explainer](assets/gifs/explainer_raco_icp.gif) | ![Tiled 4K](assets/gifs/explainer_tiled4k_roma_vs_raco.gif) |
+| **Cross-Scene Generalization** | **Spatial `PHOTON` Ablation** |
+| ![Cross-video](assets/gifs/explainer_cross_video.gif) | ![PHOTON](assets/gifs/explainer_photon_ablation.gif) |
+
+<details>
+<summary><strong>🌐 WebGPU 4-View Metric 3D Renders (<code>pinecone</code> &amp; <code>vasedeck</code>, Click to expand)</strong></summary>
+
+| Scene | `CoGlue3R` Decoupled | Macro Detail | No-Tiled Baseline | COLMAP `sparse/0` |
+| :---: | :---: | :---: | :---: | :---: |
+| **`pinecone`** | ![pinecone decoupled](assets/figures/webgpu_pinecone_coglue3r_decoupled.png) | ![pinecone macro](assets/figures/webgpu_pinecone_macro.png) | ![pinecone notiled](assets/figures/webgpu_pinecone_notiled.png) | ![pinecone colmap](assets/figures/webgpu_pinecone_colmap_sparse.png) |
+| **`vasedeck`** | ![vasedeck decoupled](assets/figures/webgpu_vasedeck_coglue3r_decoupled.png) | ![vasedeck macro](assets/figures/webgpu_vasedeck_macro.png) | ![vasedeck notiled](assets/figures/webgpu_vasedeck_notiled.png) | ![vasedeck colmap](assets/figures/webgpu_vasedeck_colmap_sparse.png) |
+
+</details>
 
 ---
 
@@ -227,8 +262,8 @@ coglue3r/
 │   ├── main.tex, main.pdf          #    4-page 2-column arXiv draft (0 warnings)
 │   └── figures/                    #    fig1_overview.pdf, fig2_progressive.pdf, fig3_colmap_audit.png
 └── assets/                         #    Curated README/web media (Option B lightweight git)
-    ├── figures/                    #    overview.png, progressive.png, colmap_audit.png
-    ├── gifs/                       #    pinecone_steps_explainer.gif + 3 ablation GIFs
+    ├── figures/                    #    overview, progressive, colmap_audit, keyframes, 8 WebGPU renders
+    ├── gifs/                       #    pinecone_steps_explainer + 4 explainer/ablation GIFs
     └── glb/                        #    2 compact showcase .glb previews (~2.2 MiB each)
 ```
 
@@ -239,16 +274,19 @@ coglue3r/
 <a id="citations"></a>
 ## 📚 References & Citations
 
-CoGlue3R builds directly on the following foundational works:
-- **MoGe-2** — R. Wang *et al.*, *"MoGe-2: Accurate Monocular Geometry with Metric Scale and Sharp Details,"* **NeurIPS**, 2025.
-- **RaCo** — *RaCo Authors*, *"RaCo: Ranking and Covariance for Practical Learned Keypoints,"* **3DV**, 2026 (`cvg/RaCo`).
-- **ALIKED** — X. Zhao, X. Wu, W. Chen, P. C. Y. Chen, Q. Xu, and Z. Li, *"ALIKED: A Lighter Keypoint and Descriptor Extraction Network via Deformable Transformation,"* **IEEE Trans. Instrumentation and Measurement**, 2023.
-- **LightGlue** — P. Lindenberger, P.-E. Sarlin, and M. Pollefeys, *"LightGlue: Local Feature Matching at Light Speed,"* **ICCV**, 2023 (`cvg/LightGlue`).
-- **PHOTON** — *PHOTON Authors*, *"PHOTON: Sparse Attention for High-Resolution Visual Transformers,"* **ACL**, 2026.
-- **Mip-NeRF 360** — J. T. Barron, B. Mildenhall, D. Verbin, P. P. Srinivasan, and P. Hedman, *"Mip-NeRF 360: Unbounded Anti-Aliased Neural Radiance Fields,"* **CVPR**, 2022 (`1kaiser/NERF_360` dataset).
+All scholarly references below are verified via **[OpenAlex](https://openalex.org/)**. CoGlue3R builds directly on the following foundational works:
+- **MoGe-2** — R. Wang, S. Xu, Y. Dong, Y. Deng, J. Xiang, Z. Lv, G. Sun, X. Tong, and J. Yang, *"MoGe-2: Accurate Monocular Geometry with Metric Scale and Sharp Details,"* **NeurIPS**, vol. 38, pp. 40377–40408, 2025. DOI: [`10.52202/085713-1207`](https://doi.org/10.52202/085713-1207)
+- **RaCo** — A. Shenoi, P. Lindenberger, P.-E. Sarlin, and M. Pollefeys, *"RaCo: Ranking and Covariance for Practical Learned Keypoints,"* **3DV**, pp. 267–276, 2026. DOI: [`10.1109/3dv69130.2026.00033`](https://doi.org/10.1109/3dv69130.2026.00033)
+- **ALIKED** — X. Zhao, X. Wu, W. Chen, P. C. Y. Chen, Q. Xu, and Z. G. Li, *"ALIKED: A Lighter Keypoint and Descriptor Extraction Network via Deformable Transformation,"* **IEEE Trans. Instrumentation and Measurement**, vol. 72, pp. 1–16, 2023. DOI: [`10.1109/tim.2023.3271000`](https://doi.org/10.1109/tim.2023.3271000)
+- **LightGlue** — P. Lindenberger, P.-E. Sarlin, and M. Pollefeys, *"LightGlue: Local Feature Matching at Light Speed,"* **ICCV**, pp. 17581–17592, 2023. DOI: [`10.1109/iccv51070.2023.01616`](https://doi.org/10.1109/iccv51070.2023.01616)
+- **PHOTON** — Y. Ichikawa, N. Takagi, T. Nakagawa, Y. Kanazawa, and A. Sakai, *"PHOTON: Hierarchical Autoregressive Modeling for Lightspeed and Memory-Efficient Language Generation,"* **ACL**, pp. 38365–38383, 2026. DOI: [`10.18653/v1/2026.acl-long.1778`](https://doi.org/10.18653/v1/2026.acl-long.1778)
+- **RoMa** — J. Edstedt, Q. Sun, G. Bökman, M. Wadenbäck, and M. Felsberg, *"RoMa: Robust Dense Feature Matching,"* **CVPR**, pp. 19790–19800, 2024. DOI: [`10.1109/cvpr52733.2024.01871`](https://doi.org/10.1109/cvpr52733.2024.01871)
+- **Mip-NeRF 360** — J. T. Barron, B. Mildenhall, D. Verbin, P. P. Srinivasan, and P. Hedman, *"Mip-NeRF 360: Unbounded Anti-Aliased Neural Radiance Fields,"* **CVPR**, pp. 5460–5469, 2022. DOI: [`10.1109/cvpr52688.2022.00539`](https://doi.org/10.1109/cvpr52688.2022.00539)
+- **COLMAP** — J. L. Schönberger and J.-M. Frahm, *"Structure-from-Motion Revisited,"* **CVPR**, pp. 4104–4113, 2016. DOI: [`10.1109/cvpr.2016.445`](https://doi.org/10.1109/cvpr.2016.445)
+- **Umeyama Sim(3)** — S. Umeyama, *"Least-squares estimation of transformation parameters between two point patterns,"* **IEEE TPAMI**, vol. 13, no. 4, pp. 376–380, 1991. DOI: [`10.1109/34.88573`](https://doi.org/10.1109/34.88573)
 
 <details>
-<summary><strong>📖 Show BibTeX Entries (Click to expand)</strong></summary>
+<summary><strong>📖 Show OpenAlex-Verified BibTeX Entries (Click to expand)</strong></summary>
 
 ```bibtex
 @misc{roy2026coglue3r,
@@ -261,36 +299,87 @@ CoGlue3R builds directly on the following foundational works:
 
 @inproceedings{wang2025moge2,
   title={MoGe-2: Accurate Monocular Geometry with Metric Scale and Sharp Details},
-  author={Wang, Ruicheng and others},
+  author={Wang, Ruicheng and Xu, Sicheng and Dong, Yue and Deng, Yu and Xiang, Jianfeng and Lv, Zelong and Sun, Guangzhong and Tong, Xin and Yang, Jiaolong},
   booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
-  year={2025}
+  volume={38},
+  pages={40377--40408},
+  year={2025},
+  doi={10.52202/085713-1207}
 }
 
-@inproceedings{raco2026,
+@inproceedings{shenoi2026raco,
   title={RaCo: Ranking and Covariance for Practical Learned Keypoints},
+  author={Shenoi, Abhiram and Lindenberger, Philipp and Sarlin, Paul-Edouard and Pollefeys, Marc},
   booktitle={International Conference on 3D Vision (3DV)},
-  year={2026}
+  pages={267--276},
+  year={2026},
+  doi={10.1109/3dv69130.2026.00033}
 }
 
 @article{zhao2023aliked,
   title={ALIKED: A Lighter Keypoint and Descriptor Extraction Network via Deformable Transformation},
-  author={Zhao, Xiaoming and Wu, Xingming and Chen, Weihai and Chen, Peter C. Y. and Xu, Qingsong and Li, Zhengguo},
+  author={Zhao, Xiaoming and Wu, Xingming and Chen, Weihai and Chen, Peter C. Y. and Xu, Qingsong and Li, Zhengguo G.},
   journal={IEEE Transactions on Instrumentation and Measurement},
-  year={2023}
+  volume={72},
+  pages={1--16},
+  year={2023},
+  doi={10.1109/tim.2023.3271000}
 }
 
 @inproceedings{lindenberger2023lightglue,
   title={LightGlue: Local Feature Matching at Light Speed},
   author={Lindenberger, Philipp and Sarlin, Paul-Edouard and Pollefeys, Marc},
   booktitle={Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
-  year={2023}
+  pages={17581--17592},
+  year={2023},
+  doi={10.1109/iccv51070.2023.01616}
+}
+
+@inproceedings{ichikawa2026photon,
+  title={PHOTON: Hierarchical Autoregressive Modeling for Lightspeed and Memory-Efficient Language Generation},
+  author={Ichikawa, Yuma and Takagi, Naoya and Nakagawa, Takumi and Kanazawa, Yuzi and Sakai, Akira},
+  booktitle={Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (ACL)},
+  pages={38365--38383},
+  year={2026},
+  doi={10.18653/v1/2026.acl-long.1778}
+}
+
+@inproceedings{edstedt2024roma,
+  title={RoMa: Robust Dense Feature Matching},
+  author={Edstedt, Johan and Sun, Qiyu and B{\"o}kman, Georg and Wadenb{\"a}ck, M{\aa}rten and Felsberg, Michael},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages={19790--19800},
+  year={2024},
+  doi={10.1109/cvpr52733.2024.01871}
 }
 
 @inproceedings{barron2022mipnerf360,
   title={Mip-NeRF 360: Unbounded Anti-Aliased Neural Radiance Fields},
   author={Barron, Jonathan T. and Mildenhall, Ben and Verbin, Dor and Srinivasan, Pratul P. and Hedman, Peter},
   booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
-  year={2022}
+  pages={5460--5469},
+  year={2022},
+  doi={10.1109/cvpr52688.2022.00539}
+}
+
+@inproceedings{schonberger2016colmap,
+  title={Structure-from-Motion Revisited},
+  author={Sch{\"o}nberger, Johannes L. and Frahm, Jan-Michael},
+  booktitle={Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages={4104--4113},
+  year={2016},
+  doi={10.1109/cvpr.2016.445}
+}
+
+@article{umeyama1991sim3,
+  title={Least-squares estimation of transformation parameters between two point patterns},
+  author={Umeyama, Shinji},
+  journal={IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  volume={13},
+  number={4},
+  pages={376--380},
+  year={1991},
+  doi={10.1109/34.88573}
 }
 ```
 
