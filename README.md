@@ -29,7 +29,12 @@ Pure **`JAX + einops`** + pure **`TFLITE_BUILTINS` `LiteRT` (`.tflite`)** monocu
   <img src="assets/figures/pinecone_steps_keyframes.png" width="94%" alt="CoGlue3R step-by-step keyframe summary strip: global/tiled depth, RaCo+LightGlue+ correspondences, ICP registration, and metric GLB export"/>
 </p>
 
-Every stage shown above uses real outputs from `1kaiser/NERF_360` (`pinecone`, 16 DSLR frames, `1 unit = 1 meter`), zero synthetic geometry: (1) dual-resolution metric depth & `3×3` IRLS relief fusion (`5.12×` `LapVar`), (2) `RaCo + ALIKED-N16 + LightGlue+` LiteRT FP16 covariance-weighted matching (`86.7%`–`89.0%` mean RANSAC inliers), (3) `jax.vmap` `Sim(3)` + `5°`-guarded Tukey point-to-plane ICP appended sequentially to an `O(1)`-RAM binary disk master, and (4) metric `.ply` / `.glb` export audited against COLMAP `sparse/0`.
+Every stage shown above uses real outputs from `1kaiser/NERF_360` (`pinecone`, 16 DSLR frames, `1 unit = 1 meter`) with zero synthetic geometry:
+
+1. **Dual-Resolution Metric Depth & Relief Fusion:** Runs global metric depth anchoring plus `3×3` overlapping tiled IRLS fusion (`5.12×` `LapVar` sharpness gain).
+2. **Covariance-Guided Matching (`LiteRT` FP16):** Extracts `RaCo + ALIKED-N16 + LightGlue+` keypoints and `2×2` Cholesky covariance weights (`86.7%`–`89.0%` mean RANSAC inliers).
+3. **Sequential `Sim(3)` + Guarded ICP Registration:** Solves `jax.vmap` RANSAC Umeyama `Sim(3)` with `5°`-guarded Tukey point-to-plane ICP and appends frames straight to an `O(1)`-RAM binary disk master.
+4. **Metric Export & COLMAP Audit:** Exports voxelized metric `.ply` and `.glb` point clouds audited directly against official COLMAP `sparse/0`.
 
 ---
 
@@ -67,9 +72,12 @@ Every stage shown above uses real outputs from `1kaiser/NERF_360` (`pinecone`, 1
 <a id="releases"></a>
 ## 📱 Android Mobile App & GitHub Releases `v1.0.0` (APK + LiteRT Models)
 
-The native **Android mobile app** ([`apps/android/`](apps/android/)) captures frames via **CameraX** (or imports photos from the gallery), runs **on-device `LiteRT` 1.4.2** inference in a sequential RAM-safe pipeline (**Phase 1:** `MoGe-2` metric depth → close; **Phase 2:** `RaCo + ALIKED-N16 + LightGlue+` + `Sim(3)` RANSAC + `5°`-guarded polish → close; **Phase 3:** append-only binary `DiskMasterStore`), previews the result in an interactive **3D orbit viewer**, and exports/shares **metric `.ply` and `.glb` point clouds** (`1 unit = 1 meter`).
+**Android App (`apps/android/`):** Captures frames via **CameraX** (or gallery import) and runs **on-device `LiteRT` 1.4.2** in a RAM-safe sequence:
+- **Phase 1 — Metric Depth:** Runs `MoGe-2` (`40.70 MB` ViT-S INT8 default), then closes the interpreter to free RAM.
+- **Phase 2 — Match & Register:** Runs `RaCo + ALIKED-N16 + LightGlue+` with `Sim(3)` RANSAC + `5°`-guarded polish, then closes.
+- **Phase 3 — Disk Master & Export:** Appends to `DiskMasterStore` (`O(1)` RAM), previews in an interactive **3D orbit viewer**, and shares **metric `.ply` / `.glb`** (`1 unit = 1 meter`).
 
-The exact same `.tflite` LiteRT graphs are distributed alongside the APK and **10 full-resolution dense `.glb` point clouds** (`114 MiB` total, Option B lightweight repository) in **GitHub Releases `v1.0.0`** and downloaded automatically by both the **Android app** and the **Colab notebook** ([`notebooks/coglue3r_nerf360_jax_einops_colab.ipynb`](notebooks/coglue3r_nerf360_jax_einops_colab.ipynb)) when evaluating Hugging Face [`1kaiser/NERF_360`](https://huggingface.co/datasets/1kaiser/NERF_360):
+**Shared Release Assets (`v1.0.0`):** The same `.tflite` graphs ship alongside the APK and **10 full-resolution dense `.glb` point clouds** (`114 MiB` total; Option B keeps `git clone` lightweight) and are fetched automatically by Android, Web, and the Colab notebook ([`notebooks/coglue3r_nerf360_jax_einops_colab.ipynb`](notebooks/coglue3r_nerf360_jax_einops_colab.ipynb)):
 
 | Release Asset (`v1.0.0`) | Role | Format / Size | Custom Ops | Used By |
 | :--- | :--- | :---: | :---: | :--- |
@@ -91,7 +99,7 @@ The exact same `.tflite` LiteRT graphs are distributed alongside the APK and **1
 
 | Milestone | Status | Key Deliverables |
 | :--- | :---: | :--- |
-| **`v1.0.0` — Metric Point Cloud Stack** | **✅ Completed** | Pure `JAX + einops` package (`0` PyTorch, `0` `try:`), 5 pure `TFLITE_BUILTINS` LiteRT models (`MoGe-2`, `RaCo`, `ALIKED-N16`, `LightGlue+`), `1kaiser/NERF_360` Colab notebook, native Android APK (`capture → metric .ply/.glb point clouds`), and arXiv manuscript draft in [`paper/`](paper/). |
+| **`v1.0.0` — Metric Point Cloud Stack** | **✅ Completed** | Pure `JAX + einops` package (`0` PyTorch, `0` `try:`), pure `TFLITE_BUILTINS` LiteRT models (`40.70 MB` `MoGe-2 ViT-S` default + optional ViT-L + `RaCo`, `ALIKED-N16`, `LightGlue+`), Colab-executed notebook (with 11 integrated tests), native Android APK, single-HTML Web Worker app, and local LaTeX draft in `paper/`. |
 | **`v1.1` — Real-Time On-Device Computation** | **⚡ Near-Term** | **Real-time mobile computation** via LiteRT GPU (Vulkan/OpenCL) & NPU (QNN/NNAPI) delegates, `MoGe-2` INT8 scale-head calibration, sharded browser-ready depth graphs (`<= 250 MB`/shard for Emscripten WASM32), 2-stage early-exit `LightGlue+`, and asynchronous streaming keyframe registration on live CameraX feeds. |
 | **`v1.2` — Textured Mesh Output (`.ply` / `.glb`)** | **🔮 Planned** | **Textured 3D mesh output in `.ply` and `.glb`** in physical meters (incremental hashed TSDF / screened Poisson surface reconstruction + multi-view UV texture atlas baking), lightweight pose-graph loop closure, and native Filament PBR textured mesh preview on Android. |
 
@@ -166,7 +174,7 @@ The exact same `.tflite` LiteRT graphs are distributed alongside the APK and **1
 
 ### Package Layout (`apps/android/app/src/main/java/com/coglue3r/mobile/`)
 - `models/ModelRepository.kt` — Manages the LiteRT `.tflite` models across `noBackupFilesDir/models/`, `filesDir/models/`, `getExternalFilesDir("models")`, and `Download/coglue3r_models/`; supports one-tap download from GitHub Releases `v1.0.0` or SAF file import.
-- `inference/MoGe2LiteRT.kt` — LiteRT `1.4.2` runner for `MoGe-2 ViT-L/14` (`INT8`/`FP16`, optional `GpuDelegate` with CPU XNNPACK fallback) + `3×3` overlapping tiled 2-pass IRLS affine alignment.
+- `inference/MoGe2LiteRT.kt` — LiteRT `1.4.2` runner defaulting to compact **`MoGe-2 ViT-S/14` INT8** (`40.70 MB`; optional ViT-L/14 `INT8`/`FP16`) with unit-norm output disambiguation, optional `GpuDelegate` + CPU XNNPACK fallback, and `3×3` overlapping tiled 2-pass IRLS affine alignment.
 - `inference/RaCoLightGlueLiteRT.kt` — Pure LiteRT FP16 runner for `RaCo` (`3×3` NMS, subpixel softmax `T=0.5`, SPD `2×2` covariance `Σ = L L^T`), `ALIKED-N16`, and 9-layer `LightGlue+` mutual matching with inverse-covariance weights `w_i = m_i / (tr(Σ_a) + tr(Σ_b) + 1)`.
 - `geometry/Sim3IcpPipeline.kt` — Pure-Kotlin weighted Umeyama `Sim(3)` (exact `3×3` Jacobi SVD), deterministic RANSAC, and `5°`-rotation-guarded polish.
 - `io/DiskMasterAndExporters.kt` — `O(1)`-RAM append-only binary `DiskMasterStore` (`master_xyz.f32`, `master_rgb.u8`, `master_nrm.f32`, `frame_id.u16`) with SHA-256 audit, binary little-endian `.ply` exporter, and glTF 2.0 `.glb` (`POINTS`, linear-sRGB `COLOR_0`, `KHR_materials_unlit`, `units: "meters"`) exporter.
@@ -181,7 +189,7 @@ cd apps/android
 # Optional offline sideload of LiteRT models directly to the device:
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell mkdir -p /sdcard/Download/coglue3r_models
-adb push ../../release_artifacts/coglue3r_moge2_vitl_420x560_int8.tflite \
+adb push ../../release_artifacts/moge2_vits_480x640_int8.tflite \
          ../../release_artifacts/coglue3r_raco_480x640_fp16.tflite \
          ../../release_artifacts/coglue3r_aliked_n16_480x640_n1024_fp16.tflite \
          ../../release_artifacts/coglue3r_raco_lightglue_n1024_fp16.tflite \
@@ -202,9 +210,13 @@ node apps/web/server.js --port 8787
 # node apps/web/server.js --host 127.0.0.1 --port 8787 --models-dir release_artifacts --assets-dir assets/glb
 ```
 
-- **Local COOP/COEP Server ([`apps/web/server.js`](apps/web/server.js)):** Zero-dependency Node.js HTTP server setting `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: credentialless`, and `Cross-Origin-Resource-Policy: cross-origin`, exposing `/`, `/api/manifest`, `/models/*`, and `/assets/glb/*`.
-- **On-Client 4-Model End-to-End Inference (`66.54 MB` total, all `< 250 MB` WASM32 ceiling):** Runs **`MoGe-2 ViT-S INT8`** (`40.70 MB`, [`1kaiser.github.io/moge2_solv3r`](https://1kaiser.github.io/moge2_solv3r/)) + **`RaCo + ALIKED-N16 + LightGlue+` FP16** (`25.84 MB`) directly in-browser with Cache API caching (`coglue3r-litert-v1`), webcam capture, multi-photo upload, optional `.png`/`.npy` depth upload, RANSAC Umeyama `Sim(3)` + `5°`-guarded polish, voxelization, interactive 3D orbit canvas (RGB/Depth + 1 m axes), 2D match overlay, `.glb` inspector, and metric **`.ply` / `.glb` export**.
-- **Browser WASM32 Guardrail (`<= 250 MB`):** Explicitly rejects oversized monolithic desktop graphs (e.g., `393 MiB` `moge2_vitl_int8.tflite`) while accepting the compact `40.70 MB` `moge2_vits_480x640_int8.tflite` and `25.84 MB` matching stack smoothly.
+- **Local COOP/COEP Server ([`apps/web/server.js`](apps/web/server.js)):** Zero-dependency Node.js HTTP server (`COOP: same-origin`, `COEP: credentialless`, `CORP: cross-origin`) exposing `/`, `/api/manifest`, `/models/*`, and `/assets/glb/*`.
+- **4-Model In-Browser Stack (`66.54 MB` total):** Runs **`MoGe-2 ViT-S INT8`** (`40.70 MB`, [`1kaiser.github.io/moge2_solv3r`](https://1kaiser.github.io/moge2_solv3r/)) + **`RaCo + ALIKED-N16 + LightGlue+` FP16** (`25.84 MB`) with Cache API caching (`coglue3r-litert-v1`).
+- **Capture, Geometry & Export:**
+  - Webcam capture, multi-photo upload, and optional `.png` / `.npy` depth upload.
+  - RANSAC Umeyama `Sim(3)` + `5°`-guarded polish and voxel downsampling.
+  - Interactive 3D orbit canvas (RGB / Depth + 1 m axes), 2D match overlay, `.glb` inspector, and metric **`.ply` / `.glb` export**.
+- **WASM32 Guardrail (`<= 250 MB`/graph):** Rejects oversized desktop graphs (e.g., `393 MiB` `moge2_vitl_int8.tflite`) while running the `66.54 MB` compact stack end-to-end.
 
 </details>
 
@@ -215,7 +227,11 @@ node apps/web/server.js --port 8787
 pip install -e .
 ```
 
-There are **zero standalone Python scripts** (`scripts/` and `tests/` have been consolidated away). Open the final executed notebook [`notebooks/coglue3r_nerf360_jax_einops_colab.ipynb`](notebooks/coglue3r_nerf360_jax_einops_colab.ipynb) (`140.4 KB`, `7/7` code cells executed on Colab, `0` errors) — **Section 2** runs all **11 core unit & static hygiene tests** (`11/11 PASSED`, zero `try:` blocks & zero `torch` imports across `coglue3r/` and `notebooks/`), and **Sections 3–6** run the compact **`40.70 MB` `moge2_vits_480x640_int8.tflite`** + **`25.84 MB` `RaCo+ALIKED-N16+LightGlue+` FP16** stack on `1kaiser/NERF_360` against COLMAP `sparse/0` and export metric **`.ply`** and **`.glb`** clouds.
+The repository contains **zero standalone Python scripts** (`scripts/` and `tests/` are consolidated away) and is organized into **4 tiers**:
+- **Core Library (`coglue3r/`):** Pure `JAX + einops` and `ai_edge_litert` modules (`0` `torch` imports, `0` `try:` blocks).
+- **Clients (`apps/`):** Native Android APK (`apps/android/`) and single-HTML Web Worker app (`apps/web/`).
+- **Executed Notebook (`notebooks/`):** [`coglue3r_nerf360_jax_einops_colab.ipynb`](notebooks/coglue3r_nerf360_jax_einops_colab.ipynb) (`140.4 KB`, `7/7` code cells executed on Colab T4, `0` errors) — **Section 2** runs all **11 unit & static hygiene tests** (`11/11 PASSED`), and **Sections 3–6** evaluate `40.70 MB` `MoGe-2 ViT-S INT8` + `25.84 MB` `RaCo+ALIKED-N16+LightGlue+` on `1kaiser/NERF_360` with metric `.ply` / `.glb` export.
+- **Manuscript & Media (`paper/`, `assets/`):** Local 4-page LaTeX draft, visual figures, explainer GIFs, and 2 compact showcase `.glb` previews (~`2.2 MiB` each; full `10` dense `.glb`s live in Release `v1.0.0`).
 
 ```text
 coglue3r/
@@ -228,7 +244,7 @@ coglue3r/
 │
 ├── coglue3r/                       # 1. Core library — pure JAX + einops (0 torch, 0 try:)
 │   ├── datasets/                   #    Selective HF 1kaiser/NERF_360 & COLMAP binary parsers
-│   ├── depth/                      #    MoGe-2 ViT-L/14 JAX engine + 3x3 IRLS cosine tiling
+│   ├── depth/                      #    MoGe-2 ViT-S LiteRT (40.7 MB) + ViT-L JAX + 3x3 IRLS tiling
 │   ├── matching/                   #    LiteRT RaCo+ALIKED-N16+LightGlue+ & DINOv2+NCC ablation
 │   ├── photon/                     #    Spatial PHOTON attention & cross-image matcher (JAX)
 │   ├── geometry/                   #    jax.vmap RANSAC Umeyama Sim(3) & guarded Tukey ICP
