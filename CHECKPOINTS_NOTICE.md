@@ -13,7 +13,7 @@ All release binaries are staged locally under `release_artifacts/` (git-ignored)
 
 | Filename | Size | SHA-256 |
 | :--- | :---: | :--- |
-| **`coglue3r-android-v1.0.0.apk`** | **48.5 MiB** (`50,843,628 B`) | `2dce59d07aafb3d22352a0159cdd01d28b03a618f7225beaae3b9c9098c0655b` |
+| **`coglue3r-android-v1.0.0.apk`** | **48.5 MiB** (`50,843,628 B`) | `e16497635891107a976c014f5292699bb87ebe3d29231a84d9e2bf0e6a3e6d71` |
 | **`moge2_vits_480x640_int8.tflite`** *(default compact depth, HF `1kaiser/solv3r-moge-depthpro2-webgpu`)* | **38.82 MiB** (`40,703,160 B`) | `87b295e07b9bbcbffb65fb2eb51dcfcde1d31da49f4852ee2d178eb4a0d6dc52` |
 | `coglue3r_moge2_vitl_420x560_fp16.tflite` *(optional ViT-L)* | 666 MiB | `5bfa34c3cb93ed6e402846965d2c59b4738d93ba07bfc36c70f1b3d71ff4c0b2` |
 | `coglue3r_moge2_vitl_420x560_int8.tflite` *(optional ViT-L)* | 393 MiB | `90eede7d0184e41be02c8ea4449581ffaa961d5b0bd9bbb7c689fb378358cf27` |

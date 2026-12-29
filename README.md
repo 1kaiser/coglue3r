@@ -1,10 +1,16 @@
-# CoGlue3R
+# 🧊 CoGlue3R
 
 **CoGlue3R: Covariance-Guided Matching and Decoupled Tiled Monocular Metric Depth for Bounded-Memory 3D Reconstruction**
 
+[![Pure JAX + einops](https://img.shields.io/badge/JAX_%2B_einops-0_PyTorch-0f766e?style=flat-square)](#details)
+[![LiteRT](https://img.shields.io/badge/LiteRT-0_Custom_Ops-2563eb?style=flat-square)](#releases)
+[![Android APK](https://img.shields.io/badge/Android-v1.0.0_APK-16a34a?style=flat-square)](#releases)
+[![Web Worker](https://img.shields.io/badge/Web_App-66.5_MB_LiteRT.js-7c3aed?style=flat-square)](#details)
+[![License: Apache-2.0](https://img.shields.io/badge/Code-Apache--2.0-64748b?style=flat-square)](LICENSE)
+
 Pure **`JAX + einops`** + pure **`TFLITE_BUILTINS` `LiteRT` (`.tflite`)** monocular-to-3D reconstruction pipeline with **zero PyTorch at runtime**, **zero standalone scripts**, and **zero `try:` blocks** — running identically across **Google Colab** (on Hugging Face [`1kaiser/NERF_360`](https://huggingface.co/datasets/1kaiser/NERF_360)), **native Android mobile devices** (`apps/android/`), and a **self-contained single-HTML Web Worker app** ([`apps/web/coglue3r_web.html`](apps/web/coglue3r_web.html)).
 
-**Jump to:** [Walkthrough GIF](#walkthrough) · [Mobile App & Releases](#releases) · [Timeline & Roadmap](#roadmap) · [Article Draft](#paper) · [Details, Web App & Benchmarks](#details) · [Citations](#citations)
+**Jump to:** [🎞️ Walkthrough GIF](#walkthrough) · [📱 Mobile App & Releases](#releases) · [🗺️ Timeline & Roadmap](#roadmap) · [📄 Article Draft](#paper) · [🧩 Details, Web App & Benchmarks](#details) · [📚 Citations](#citations)
 
 <p align="center">
   <img src="assets/figures/overview.png" width="96%" alt="CoGlue3R decoupled metric 3D reconstruction overview with RaCo + ALIKED-N16 + LightGlue+ LiteRT FP16"/>
@@ -13,7 +19,7 @@ Pure **`JAX + einops`** + pure **`TFLITE_BUILTINS` `LiteRT` (`.tflite`)** monocu
 ---
 
 <a id="walkthrough"></a>
-## High-Resolution Step-by-Step Walkthrough (`pinecone` ICP Appending → Metric `.ply` / `.glb`)
+## 🎞️ High-Resolution Step-by-Step Walkthrough (`pinecone` ICP Appending → Metric `.ply` / `.glb`)
 
 <p align="center">
   <img src="assets/gifs/pinecone_steps_explainer.gif" width="94%" alt="High-resolution CoGlue3R step-by-step walkthrough: metric depth relief wipe, sequential ICP appending to O(1)-RAM disk master, and metric GLB export"/>
@@ -24,7 +30,7 @@ Every stage shown above uses real outputs from `1kaiser/NERF_360` (`pinecone`, 1
 ---
 
 <a id="releases"></a>
-## Android Mobile App & GitHub Releases `v1.0.0` (APK + LiteRT Models)
+## 📱 Android Mobile App & GitHub Releases `v1.0.0` (APK + LiteRT Models)
 
 The native **Android mobile app** ([`apps/android/`](apps/android/)) captures frames via **CameraX** (or imports photos from the gallery), runs **on-device `LiteRT` 1.4.2** inference in a sequential RAM-safe pipeline (**Phase 1:** `MoGe-2` metric depth → close; **Phase 2:** `RaCo + ALIKED-N16 + LightGlue+` + `Sim(3)` RANSAC + `5°`-guarded polish → close; **Phase 3:** append-only binary `DiskMasterStore`), previews the result in an interactive **3D orbit viewer**, and exports/shares **metric `.ply` and `.glb` point clouds** (`1 unit = 1 meter`).
 
@@ -46,18 +52,18 @@ The exact same `.tflite` LiteRT graphs are distributed alongside the APK and **1
 ---
 
 <a id="roadmap"></a>
-## Timeline & Roadmap
+## 🗺️ Timeline & Roadmap
 
 | Milestone | Status | Key Deliverables |
 | :--- | :---: | :--- |
-| **`v1.0.0` — Metric Point Cloud Stack** | **Completed** | Pure `JAX + einops` package (`0` PyTorch, `0` `try:`), 5 pure `TFLITE_BUILTINS` LiteRT models (`MoGe-2`, `RaCo`, `ALIKED-N16`, `LightGlue+`), `1kaiser/NERF_360` Colab notebook, native Android APK (`capture → metric .ply/.glb point clouds`), and arXiv manuscript draft in [`paper/`](paper/). |
-| **`v1.1` — Real-Time On-Device Computation** | **Near-Term** | **Real-time mobile computation** via LiteRT GPU (Vulkan/OpenCL) & NPU (QNN/NNAPI) delegates, `MoGe-2` INT8 scale-head calibration, sharded browser-ready depth graphs (`<= 250 MB`/shard for Emscripten WASM32), 2-stage early-exit `LightGlue+`, and asynchronous streaming keyframe registration on live CameraX feeds. |
-| **`v1.2` — Textured Mesh Output (`.ply` / `.glb`)** | **Planned** | **Textured 3D mesh output in `.ply` and `.glb`** in physical meters (incremental hashed TSDF / screened Poisson surface reconstruction + multi-view UV texture atlas baking), lightweight pose-graph loop closure, and native Filament PBR textured mesh preview on Android. |
+| **`v1.0.0` — Metric Point Cloud Stack** | **✅ Completed** | Pure `JAX + einops` package (`0` PyTorch, `0` `try:`), 5 pure `TFLITE_BUILTINS` LiteRT models (`MoGe-2`, `RaCo`, `ALIKED-N16`, `LightGlue+`), `1kaiser/NERF_360` Colab notebook, native Android APK (`capture → metric .ply/.glb point clouds`), and arXiv manuscript draft in [`paper/`](paper/). |
+| **`v1.1` — Real-Time On-Device Computation** | **⚡ Near-Term** | **Real-time mobile computation** via LiteRT GPU (Vulkan/OpenCL) & NPU (QNN/NNAPI) delegates, `MoGe-2` INT8 scale-head calibration, sharded browser-ready depth graphs (`<= 250 MB`/shard for Emscripten WASM32), 2-stage early-exit `LightGlue+`, and asynchronous streaming keyframe registration on live CameraX feeds. |
+| **`v1.2` — Textured Mesh Output (`.ply` / `.glb`)** | **🔮 Planned** | **Textured 3D mesh output in `.ply` and `.glb`** in physical meters (incremental hashed TSDF / screened Poisson surface reconstruction + multi-view UV texture atlas baking), lightweight pose-graph loop closure, and native Filament PBR textured mesh preview on Android. |
 
 ---
 
 <a id="paper"></a>
-## Article Draft (`paper/`)
+## 📄 Article Draft (`paper/`)
 
 The full 4-page two-column LaTeX manuscript draft is included directly inside this repository:
 
@@ -69,10 +75,10 @@ The full 4-page two-column LaTeX manuscript draft is included directly inside th
 ---
 
 <a id="details"></a>
-## Folded Technical Details, Benchmarks & Guides
+## 🧩 Folded Technical Details, Benchmarks & Guides
 
 <details>
-<summary><strong>1. Progressive 16-Frame Appending Diagram & Ablation GIF Gallery (Click to expand)</strong></summary>
+<summary><strong>🖼️ 1. Progressive 16-Frame Appending Diagram &amp; Ablation GIF Gallery (Click to expand)</strong></summary>
 
 <p align="center">
   <img src="assets/figures/progressive.png" width="95%" alt="CF-3DGS style 3-tier progressive 16-frame appending diagram on pinecone"/>
@@ -91,7 +97,7 @@ The full 4-page two-column LaTeX manuscript draft is included directly inside th
 </details>
 
 <details>
-<summary><strong>2. Full COLMAP <code>sparse/0</code> Benchmark & 5-Model LiteRT Parity Tables (Click to expand)</strong></summary>
+<summary><strong>📊 2. Full COLMAP <code>sparse/0</code> Benchmark &amp; 5-Model LiteRT Parity Tables (Click to expand)</strong></summary>
 
 ![CoGlue3R COLMAP Audit & Pure LiteRT Parity](assets/figures/colmap_audit.png)
 
@@ -133,7 +139,7 @@ The full 4-page two-column LaTeX manuscript draft is included directly inside th
 </details>
 
 <details>
-<summary><strong>3. Android App Architecture, Build Commands & On-Device Model Staging (Click to expand)</strong></summary>
+<summary><strong>🤖 3. Android App Architecture, Build Commands &amp; On-Device Model Staging (Click to expand)</strong></summary>
 
 ### Package Layout (`apps/android/app/src/main/java/com/coglue3r/mobile/`)
 - `models/ModelRepository.kt` — Manages the LiteRT `.tflite` models across `noBackupFilesDir/models/`, `filesDir/models/`, `getExternalFilesDir("models")`, and `Download/coglue3r_models/`; supports one-tap download from GitHub Releases `v1.0.0` or SAF file import.
@@ -162,7 +168,7 @@ adb push ../../release_artifacts/coglue3r_moge2_vitl_420x560_int8.tflite \
 </details>
 
 <details>
-<summary><strong>4. Single-HTML Web App (<code>apps/web/coglue3r_web.html</code>, Web Worker + LiteRT.js) (Click to expand)</strong></summary>
+<summary><strong>🌐 4. Single-HTML Web App (<code>apps/web/coglue3r_web.html</code>, Web Worker + LiteRT.js) (Click to expand)</strong></summary>
 
 A self-contained `72 KB` single-HTML browser app runs **`@litertjs/core@2.6.0`** (WebGPU with WASM fallback) and pure-JS geometry kernels inside a **classic inline Blob Web Worker** (zero build step, zero bundler, automatic main-thread fallback).
 
@@ -180,7 +186,7 @@ node apps/web/server.js --port 8787
 </details>
 
 <details>
-<summary><strong>5. Executed Colab Notebook (<code>1kaiser/NERF_360</code> + Tests as Section 2) &amp; Repository Structure (Click to expand)</strong></summary>
+<summary><strong>🧪 5. Executed Colab Notebook (<code>1kaiser/NERF_360</code> + Tests as Section 2) &amp; Repository Structure (Click to expand)</strong></summary>
 
 ```bash
 pip install -e .
@@ -231,7 +237,7 @@ coglue3r/
 ---
 
 <a id="citations"></a>
-## References & Citations
+## 📚 References & Citations
 
 CoGlue3R builds directly on the following foundational works:
 - **MoGe-2** — R. Wang *et al.*, *"MoGe-2: Accurate Monocular Geometry with Metric Scale and Sharp Details,"* **NeurIPS**, 2025.
@@ -242,7 +248,7 @@ CoGlue3R builds directly on the following foundational works:
 - **Mip-NeRF 360** — J. T. Barron, B. Mildenhall, D. Verbin, P. P. Srinivasan, and P. Hedman, *"Mip-NeRF 360: Unbounded Anti-Aliased Neural Radiance Fields,"* **CVPR**, 2022 (`1kaiser/NERF_360` dataset).
 
 <details>
-<summary><strong>Show BibTeX Entries (Click to expand)</strong></summary>
+<summary><strong>📖 Show BibTeX Entries (Click to expand)</strong></summary>
 
 ```bibtex
 @misc{roy2026coglue3r,
