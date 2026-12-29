@@ -10,7 +10,7 @@
 
 Pure **`JAX + einops`** + pure **`TFLITE_BUILTINS` `LiteRT` (`.tflite`)** monocular-to-3D reconstruction pipeline with **zero PyTorch at runtime**, **zero standalone scripts**, and **zero `try:` blocks** — running identically across **Google Colab** (on Hugging Face [`1kaiser/NERF_360`](https://huggingface.co/datasets/1kaiser/NERF_360)), **native Android mobile devices** (`apps/android/`), and a **self-contained single-HTML Web Worker app** ([`apps/web/coglue3r_web.html`](apps/web/coglue3r_web.html)).
 
-**Jump to:** [🎞️ Walkthrough GIF](#walkthrough) · [🖼️ Visual Gallery](#gallery) · [📱 Mobile App & Releases](#releases) · [🗺️ Timeline & Roadmap](#roadmap) · [📄 Article Draft](#paper) · [🧩 Details, Web App & Benchmarks](#details) · [📚 Citations](#citations)
+**Jump to:** [🎞️ Walkthrough GIF](#walkthrough) · [🖼️ Visual Gallery](#gallery) · [📱 Mobile App & Releases](#releases) · [🗺️ Timeline & Roadmap](#roadmap) · [🧩 Details, Web App & Benchmarks](#details) · [📚 Citations](#citations)
 
 <p align="center">
   <img src="assets/figures/overview.png" width="96%" alt="CoGlue3R decoupled metric 3D reconstruction overview with RaCo + ALIKED-N16 + LightGlue+ LiteRT FP16"/>
@@ -94,18 +94,6 @@ The exact same `.tflite` LiteRT graphs are distributed alongside the APK and **1
 | **`v1.0.0` — Metric Point Cloud Stack** | **✅ Completed** | Pure `JAX + einops` package (`0` PyTorch, `0` `try:`), 5 pure `TFLITE_BUILTINS` LiteRT models (`MoGe-2`, `RaCo`, `ALIKED-N16`, `LightGlue+`), `1kaiser/NERF_360` Colab notebook, native Android APK (`capture → metric .ply/.glb point clouds`), and arXiv manuscript draft in [`paper/`](paper/). |
 | **`v1.1` — Real-Time On-Device Computation** | **⚡ Near-Term** | **Real-time mobile computation** via LiteRT GPU (Vulkan/OpenCL) & NPU (QNN/NNAPI) delegates, `MoGe-2` INT8 scale-head calibration, sharded browser-ready depth graphs (`<= 250 MB`/shard for Emscripten WASM32), 2-stage early-exit `LightGlue+`, and asynchronous streaming keyframe registration on live CameraX feeds. |
 | **`v1.2` — Textured Mesh Output (`.ply` / `.glb`)** | **🔮 Planned** | **Textured 3D mesh output in `.ply` and `.glb`** in physical meters (incremental hashed TSDF / screened Poisson surface reconstruction + multi-view UV texture atlas baking), lightweight pose-graph loop closure, and native Filament PBR textured mesh preview on Android. |
-
----
-
-<a id="paper"></a>
-## 📄 Article Draft (`paper/`)
-
-The full 4-page two-column LaTeX manuscript draft is included directly inside this repository:
-
-- **Compiled PDF:** [`paper/main.pdf`](paper/main.pdf) (`4 pages`, zero warnings, zero overflows)
-- **LaTeX Source:** [`paper/main.tex`](paper/main.tex)
-- **Vector & Audit Figures:** [`paper/figures/fig1_overview.pdf`](paper/figures/fig1_overview.pdf), [`paper/figures/fig2_progressive.pdf`](paper/figures/fig2_progressive.pdf), [`paper/figures/fig3_colmap_audit.png`](paper/figures/fig3_colmap_audit.png)
-- **Author:** Kaiser Roy, Department of Civil and Infrastructure Engineering, Indian Institute of Technology Jodhpur (`ORCID: 0000-0001-7582-3894`).
 
 ---
 
