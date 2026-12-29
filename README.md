@@ -278,7 +278,7 @@ coglue3r/
 <a id="citations"></a>
 ## 📚 References & Citations
 
-All scholarly references below are verified via **[OpenAlex](https://openalex.org/)**. CoGlue3R builds directly on the following foundational works:
+CoGlue3R builds directly on the following foundational works:
 - **MoGe-2** — R. Wang, S. Xu, Y. Dong, Y. Deng, J. Xiang, Z. Lv, G. Sun, X. Tong, and J. Yang, *"MoGe-2: Accurate Monocular Geometry with Metric Scale and Sharp Details,"* **NeurIPS**, vol. 38, pp. 40377–40408, 2025. DOI: [`10.52202/085713-1207`](https://doi.org/10.52202/085713-1207)
 - **RaCo** — A. Shenoi, P. Lindenberger, P.-E. Sarlin, and M. Pollefeys, *"RaCo: Ranking and Covariance for Practical Learned Keypoints,"* **3DV**, pp. 267–276, 2026. DOI: [`10.1109/3dv69130.2026.00033`](https://doi.org/10.1109/3dv69130.2026.00033)
 - **ALIKED** — X. Zhao, X. Wu, W. Chen, P. C. Y. Chen, Q. Xu, and Z. G. Li, *"ALIKED: A Lighter Keypoint and Descriptor Extraction Network via Deformable Transformation,"* **IEEE Trans. Instrumentation and Measurement**, vol. 72, pp. 1–16, 2023. DOI: [`10.1109/tim.2023.3271000`](https://doi.org/10.1109/tim.2023.3271000)
@@ -290,7 +290,7 @@ All scholarly references below are verified via **[OpenAlex](https://openalex.or
 - **Umeyama Sim(3)** — S. Umeyama, *"Least-squares estimation of transformation parameters between two point patterns,"* **IEEE TPAMI**, vol. 13, no. 4, pp. 376–380, 1991. DOI: [`10.1109/34.88573`](https://doi.org/10.1109/34.88573)
 
 <details>
-<summary><strong>📖 Show OpenAlex-Verified BibTeX Entries (Click to expand)</strong></summary>
+<summary><strong>📖 Show BibTeX Entries (Click to expand)</strong></summary>
 
 ```bibtex
 @misc{roy2026coglue3r,
