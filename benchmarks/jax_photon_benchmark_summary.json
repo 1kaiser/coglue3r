@@ -1,0 +1,200 @@
+{
+  "jax_version": "0.11.1",
+  "einops_version": "0.8.2",
+  "tf_version": "2.22.0",
+  "device": "cuda:0",
+  "params": {
+    "tile_size": 4,
+    "local_tile_radius": 1,
+    "top_k_salient": 12,
+    "tile_chunk": 32
+  },
+  "gpu_scaling_jax": [
+    {
+      "res": 560,
+      "patches": 1600,
+      "dense_ms": 127.3,
+      "photon_ms": 189.5,
+      "speedup": 0.67,
+      "n_eff": 416,
+      "n_tot": 1601,
+      "ops_ratio": 0.2598,
+      "cos_mean": 0.9365,
+      "cos_p05": 0.8583,
+      "jit_photon_s": 10.7
+    },
+    {
+      "res": 840,
+      "patches": 3600,
+      "dense_ms": 433.6,
+      "photon_ms": 435.1,
+      "speedup": 1.0,
+      "n_eff": 541,
+      "n_tot": 3601,
+      "ops_ratio": 0.1502,
+      "cos_mean": 0.9162,
+      "cos_p05": 0.8395,
+      "jit_photon_s": 10.8
+    },
+    {
+      "res": 1120,
+      "patches": 6400,
+      "dense_ms": 1343.2,
+      "photon_ms": 822.5,
+      "speedup": 1.63,
+      "n_eff": 716,
+      "n_tot": 6401,
+      "ops_ratio": 0.1119,
+      "cos_mean": 0.9244,
+      "cos_p05": 0.8582,
+      "jit_photon_s": 11.1
+    },
+    {
+      "res": 1680,
+      "patches": 14400,
+      "dense_ms": null,
+      "photon_ms": 2354.6,
+      "speedup": null,
+      "n_eff": 1216,
+      "n_tot": 14401,
+      "ops_ratio": 0.0844,
+      "cos_mean": null,
+      "cos_p05": null,
+      "jit_photon_s": 14.6
+    }
+  ],
+  "cpu_scaling_jax": [
+    {
+      "res": 560,
+      "patches": 1600,
+      "dense_ms_blk": 841.7,
+      "photon_ms_blk": 626.6,
+      "speedup": 1.34,
+      "est_24blk_dense_s": 20.2,
+      "est_24blk_photon_s": 15.04
+    },
+    {
+      "res": 840,
+      "patches": 3600,
+      "dense_ms_blk": 2453.0,
+      "photon_ms_blk": 1918.7,
+      "speedup": 1.28,
+      "est_24blk_dense_s": 58.87,
+      "est_24blk_photon_s": 46.05
+    },
+    {
+      "res": 1120,
+      "patches": 6400,
+      "dense_ms_blk": 7930.4,
+      "photon_ms_blk": 2681.8,
+      "speedup": 2.96,
+      "est_24blk_dense_s": 190.33,
+      "est_24blk_photon_s": 64.36
+    },
+    {
+      "res": 1680,
+      "patches": 14400,
+      "dense_ms_blk": 32790.6,
+      "photon_ms_blk": 8073.1,
+      "speedup": 4.06,
+      "est_24blk_dense_s": 786.97,
+      "est_24blk_photon_s": 193.75
+    }
+  ],
+  "cross_image_photon_jax": [
+    {
+      "res": 840,
+      "top_k_blk": 4,
+      "n_eff": 289,
+      "n_tot": 3600,
+      "dense_ms": 5.4,
+      "photon_ms": 7.77,
+      "speedup": 0.69,
+      "top1_recall_pct": 67.0,
+      "med_patch_err": 0.0
+    },
+    {
+      "res": 840,
+      "top_k_blk": 8,
+      "n_eff": 353,
+      "n_tot": 3600,
+      "dense_ms": 5.4,
+      "photon_ms": 9.52,
+      "speedup": 0.57,
+      "top1_recall_pct": 81.8,
+      "med_patch_err": 0.0
+    },
+    {
+      "res": 840,
+      "top_k_blk": 16,
+      "n_eff": 481,
+      "n_tot": 3600,
+      "dense_ms": 5.4,
+      "photon_ms": 12.76,
+      "speedup": 0.42,
+      "top1_recall_pct": 93.0,
+      "med_patch_err": 0.0
+    },
+    {
+      "res": 1120,
+      "top_k_blk": 4,
+      "n_eff": 464,
+      "n_tot": 6400,
+      "dense_ms": 22.51,
+      "photon_ms": 14.99,
+      "speedup": 1.5,
+      "top1_recall_pct": 56.6,
+      "med_patch_err": 0.0
+    },
+    {
+      "res": 1120,
+      "top_k_blk": 8,
+      "n_eff": 528,
+      "n_tot": 6400,
+      "dense_ms": 22.51,
+      "photon_ms": 18.08,
+      "speedup": 1.24,
+      "top1_recall_pct": 72.5,
+      "med_patch_err": 0.0
+    },
+    {
+      "res": 1120,
+      "top_k_blk": 16,
+      "n_eff": 656,
+      "n_tot": 6400,
+      "dense_ms": 22.51,
+      "photon_ms": 24.16,
+      "speedup": 0.93,
+      "top1_recall_pct": 86.0,
+      "med_patch_err": 0.0
+    }
+  ],
+  "litert_block_fp16_mb": 27.97,
+  "litert_matcher_fp16_kb": 55.7,
+  "litert_block_signatures": [
+    {
+      "signature": "infer_560",
+      "res": 560,
+      "tokens": 1601,
+      "litert_cpu_ms": 1068.7,
+      "cos_sim_vs_jax": 1.000004,
+      "max_abs_err": 0.0165
+    },
+    {
+      "signature": "infer_840",
+      "res": 840,
+      "tokens": 3601,
+      "litert_cpu_ms": 2541.8,
+      "cos_sim_vs_jax": 1.00001,
+      "max_abs_err": 0.01738
+    },
+    {
+      "signature": "infer_1120",
+      "res": 1120,
+      "tokens": 6401,
+      "litert_cpu_ms": 5279.3,
+      "cos_sim_vs_jax": 1.000026,
+      "max_abs_err": 0.01701
+    }
+  ]
+}

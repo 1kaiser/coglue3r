@@ -1,0 +1,15 @@
+repo_id: "1kaiser/NERF_360"
+repo_type: "dataset"
+archive_filename: "nerf_real_360.zip"
+layout: "zip_selective"
+scenes:
+  - name: "pinecone"
+    n_frames: 16
+    image_subdir: "images"
+    sparse_subdir: "sparse/0"
+    macro_voxel_m: 0.003
+  - name: "vasedeck"
+    n_frames: 16
+    image_subdir: "images"
+    sparse_subdir: "sparse/0"
+    macro_voxel_m: 0.005

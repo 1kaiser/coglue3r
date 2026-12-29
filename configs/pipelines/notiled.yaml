@@ -1,0 +1,23 @@
+mode: notiled
+description: "Global single-pass MoGe-2 metric depth (420x560 -> 480x640) + pure JAX+einops matching + Sim(3) + Pt-to-Plane ICP"
+depth:
+  model_file: "release_artifacts/moge2_vitl_normal_jax_fp16.safetensors"
+  use_tiling: false
+  global_in_hw: [420, 560]
+  global_out_hw: [480, 640]
+  edge_grad_max: 0.05
+  depth_pct_max: 98.5
+matching:
+  coarse_top_k: 480
+  ncc_patch_radius: 5
+  ncc_search_radius: 7
+  min_ncc: 0.55
+  min_inliers: 35
+  min_inlier_ratio: 0.25
+geometry:
+  anchor_ring_size: 3
+  ransac_iters: 2500
+  scale_bounds: [0.80, 1.25]
+  icp_polish_scale_bounds: [0.92, 1.08]
+  voxel_icp_m: 0.015
+  voxel_fine_m: 0.006

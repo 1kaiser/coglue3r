@@ -1,0 +1,16 @@
+repo_id: "nvs-bench/mipnerf360"
+repo_type: "dataset"
+layout: "hf_folders"
+scenes:
+  - name: "garden"
+    n_frames: 16
+    image_subdir: "images"
+    sparse_subdir: "sparse/0"
+  - name: "bonsai"
+    n_frames: 16
+    image_subdir: "images"
+    sparse_subdir: "sparse/0"
+  - name: "bicycle"
+    n_frames: 16
+    image_subdir: "images"
+    sparse_subdir: "sparse/0"

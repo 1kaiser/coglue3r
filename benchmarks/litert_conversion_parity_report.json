@@ -1,0 +1,149 @@
+{
+  "source_model": "microsoft/moge-2-vitl-normal",
+  "input_hw": [
+    420,
+    560
+  ],
+  "output_hw": [
+    480,
+    640
+  ],
+  "jax_parity": [
+    {
+      "name": "IMG_7238.JPG",
+      "points_cos": 1.0,
+      "normal_cos": 1.0,
+      "enc_cos": 0.9999998,
+      "mask_mae": 0.0,
+      "scale_ref": 1.50098,
+      "scale_got": 1.50058,
+      "scale_rel_err": 0.000262
+    },
+    {
+      "name": "IMG_7239.JPG",
+      "points_cos": 1.0,
+      "normal_cos": 1.0,
+      "enc_cos": 0.9999998,
+      "mask_mae": 0.0,
+      "scale_ref": 1.7038,
+      "scale_got": 1.70409,
+      "scale_rel_err": 0.000171
+    }
+  ],
+  "litert_moge2_tiers": {
+    "fp16": {
+      "file": "coglue3r_moge2_vitl_420x560_fp16.tflite",
+      "mb": 698.32,
+      "convert_s": 65.4,
+      "mean_cpu_ms": 4040.5,
+      "unique_ops": [
+        "ADD",
+        "BATCH_MATMUL",
+        "CONCATENATION",
+        "CONV_2D",
+        "DELEGATE",
+        "DEPTH_TO_SPACE",
+        "DEQUANTIZE",
+        "EXP",
+        "FULLY_CONNECTED",
+        "GELU",
+        "LOGISTIC",
+        "MEAN",
+        "MUL",
+        "RELU",
+        "RESHAPE",
+        "RESIZE_BILINEAR",
+        "RSQRT",
+        "SOFTMAX",
+        "SQUARE",
+        "SQUARED_DIFFERENCE",
+        "STRIDED_SLICE",
+        "SUB",
+        "TRANSPOSE"
+      ],
+      "custom_ops": [],
+      "per_frame": [
+        {
+          "name": "IMG_7238.JPG",
+          "points_cos": 1.0,
+          "normal_cos": 1.0,
+          "enc_cos": 1.0,
+          "mask_mae": 0.0,
+          "scale_rel_err": 2e-05
+        },
+        {
+          "name": "IMG_7239.JPG",
+          "points_cos": 1.0,
+          "normal_cos": 1.0,
+          "enc_cos": 1.0,
+          "mask_mae": 0.0,
+          "scale_rel_err": 0.00045
+        }
+      ]
+    },
+    "int8": {
+      "file": "coglue3r_moge2_vitl_420x560_int8.tflite",
+      "mb": 411.96,
+      "convert_s": 94.5,
+      "mean_cpu_ms": 4532.7,
+      "unique_ops": [
+        "ADD",
+        "BATCH_MATMUL",
+        "CONCATENATION",
+        "CONV_2D",
+        "DELEGATE",
+        "DEPTH_TO_SPACE",
+        "EXP",
+        "FULLY_CONNECTED",
+        "GELU",
+        "LOGISTIC",
+        "MEAN",
+        "MUL",
+        "RELU",
+        "RESHAPE",
+        "RESIZE_BILINEAR",
+        "RSQRT",
+        "SOFTMAX",
+        "SQUARE",
+        "SQUARED_DIFFERENCE",
+        "STRIDED_SLICE",
+        "SUB",
+        "TRANSPOSE"
+      ],
+      "custom_ops": [],
+      "per_frame": [
+        {
+          "name": "IMG_7238.JPG",
+          "points_cos": 0.999989,
+          "normal_cos": 0.99989,
+          "enc_cos": 0.998985,
+          "mask_mae": 0.0,
+          "scale_rel_err": 0.03379
+        },
+        {
+          "name": "IMG_7239.JPG",
+          "points_cos": 0.999994,
+          "normal_cos": 0.99987,
+          "enc_cos": 0.998268,
+          "mask_mae": 0.0,
+          "scale_rel_err": 0.03661
+        }
+      ]
+    }
+  },
+  "litert_photon_block_mb": 29.32,
+  "litert_photon_matcher_kb": 57.1,
+  "pinecone_2frame_litert_smoke": {
+    "pair": [
+      "IMG_7238.JPG",
+      "IMG_7239.JPG"
+    ],
+    "coarse_mutual": 695,
+    "refined_matches": 384,
+    "sim3_accepted": true,
+    "sim3_inliers": 258,
+    "sim3_ratio": 0.6719,
+    "sim3_scale": 0.9511,
+    "sim3_rmse_m": 0.02657
+  }
+}

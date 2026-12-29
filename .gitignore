@@ -1,0 +1,38 @@
+# Weights, exported LiteRT graphs, and large 3D meshes (staged in release_artifacts/ for GitHub Releases v1.0.0)
+release_artifacts/*.safetensors
+release_artifacts/*.tflite
+release_artifacts/*.glb
+release_artifacts/*.npz
+release_artifacts/*.apk
+release_artifacts/glb/
+pinecone_steps_bundle.npz
+apps/android/.gradle/
+apps/android/.kotlin/
+apps/android/build/
+apps/android/app/build/
+apps/android/local.properties
+apps/android/*.keystore
+
+# Local-only archives & internal slide / diagram exploration tooling
+_local_archive/
+scripts/slides_builders/
+scripts/diagram_candidates/
+assets/slides_assets/
+assets/diagram_candidates/
+data_cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# LaTeX build artifacts
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+paper/*.toc
+paper/*.blg
