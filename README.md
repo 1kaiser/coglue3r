@@ -8,6 +8,10 @@
 [![Web Worker](https://img.shields.io/badge/Web_App-66.5_MB_LiteRT.js-7c3aed?style=flat-square)](#details)
 [![License: Apache-2.0](https://img.shields.io/badge/Code-Apache--2.0-64748b?style=flat-square)](LICENSE)
 
+<p align="center">
+  <img src="assets/gifs/coglue3r_branch_merge_flow_1080p.gif" width="96%" alt="CoGlue3R sequential branch-and-merge step-by-step explainer: input image pair splits into metric depth and keypoint pairing, lifts matched keypoints to 3D, aligns to reference, and merges sequentially into the metric 3D point cloud"/>
+</p>
+
 Pure **`JAX + einops`** + pure **`TFLITE_BUILTINS` `LiteRT` (`.tflite`)** monocular-to-3D reconstruction pipeline with **zero PyTorch at runtime**, **zero standalone scripts**, and **zero `try:` blocks** — running identically across **Google Colab** (on Hugging Face [`1kaiser/NERF_360`](https://huggingface.co/datasets/1kaiser/NERF_360)), **native Android mobile devices** (`apps/android/`), and a **self-contained single-HTML Web Worker app** ([`apps/web/coglue3r_web.html`](apps/web/coglue3r_web.html)).
 
 **Jump to:** [🎞️ Walkthrough GIF](#walkthrough) · [🖼️ Visual Gallery](#gallery) · [📱 Mobile App & Releases](#releases) · [🗺️ Timeline & Roadmap](#roadmap) · [🧩 Details, Web App & Benchmarks](#details) · [📚 Citations](#citations)
