@@ -98,7 +98,7 @@ The exact same `.tflite` LiteRT graphs are distributed alongside the APK and **1
 ---
 
 <a id="details"></a>
-## 🧩 Folded Technical Details, Benchmarks & Guides
+## 🧩 Technical Details, Benchmarks & Guides
 
 <details>
 <summary><strong>🖼️ 1. Progressive 16-Frame Appending Diagram &amp; Ablation GIF Gallery (Click to expand)</strong></summary>
