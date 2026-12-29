@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CoGlue3R Web — LiteRT.js + Web Worker Metric 3D</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --panel2: #172033;
+    --border: #263349;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --emerald: #10b981;
+    --emerald-d: #059669;
+    --cyan: #0ea5e9;
+    --amber: #f59e0b;
+    --red: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px; background: #0f172a; border-bottom: 1px solid var(--border);
+  }
+  header h1 { margin: 0; font-size: 16px; letter-spacing: 0.2px; }
+  header .sub { font-size: 11px; color: var(--muted); }
+  .badges { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .badge {
+    font-size: 11px; padding: 3px 8px; border-radius: 999px;
+    background: var(--panel2); border: 1px solid var(--border); color: var(--text);
+  }
+  .badge.ok { border-color: #059669; color: #6ee7b7; background: #052e23; }
+  .badge.warn { border-color: #b45309; color: #fcd34d; background: #2c1a05; }
+  .layout {
+    display: grid; grid-template-columns: 360px 1fr; height: calc(100vh - 55px); min-height: 540px;
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; height: auto; }
+  }
+  aside {
+    overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    border-right: 1px solid var(--border); background: #0d1424;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+  }
+  .card h2 { margin: 0 0 8px 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.7px; color: #cbd5e1; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 0; }
+  button, .btn {
+    cursor: pointer; border: 1px solid var(--border); background: var(--panel2); color: var(--text);
+    padding: 6px 10px; border-radius: 7px; font-size: 12px; font-weight: 500;
+  }
+  button:hover:not(:disabled) { border-color: var(--cyan); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary { background: var(--emerald-d); border-color: var(--emerald); color: #fff; font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: var(--emerald); }
+  button.blue { background: #0369a1; border-color: var(--cyan); color: #fff; }
+  input[type="number"], select {
+    background: #0b1120; color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 6px; font-size: 12px;
+  }
+  input[type="range"] { accent-color: var(--emerald); }
+  .thumbs { display: flex; gap: 6px; overflow-x: auto; padding-top: 6px; }
+  .thumb {
+    width: 68px; height: 51px; object-fit: cover; border-radius: 5px;
+    border: 1px solid var(--border); flex: 0 0 auto;
+  }
+  .model-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    padding: 5px 0; border-bottom: 1px dashed #1e293b; font-size: 11.5px;
+  }
+  .model-row:last-child { border-bottom: none; }
+  .pill { font-size: 10px; padding: 2px 6px; border-radius: 999px; border: 1px solid var(--border); }
+  .pill.ready { color: #6ee7b7; border-color: #059669; background: #052e23; }
+  .pill.miss { color: #fcd34d; border-color: #b45309; background: #2c1a05; }
+  .pill.err { color: #fca5a5; border-color: #b91c1c; background: #2c0b0b; }
+  .progress-wrap { height: 7px; background: #0b1120; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin: 6px 0; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--emerald), var(--cyan)); transition: width 0.15s; }
+  .status { font-size: 11.5px; color: var(--muted); min-height: 16px; }
+  .status.warn { color: #fcd34d; }
+  .status.err { color: #fca5a5; }
+  main { display: flex; flex-direction: column; min-width: 0; background: #090e1a; }
+  .toolbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 12px; border-bottom: 1px solid var(--border); background: #0f172a; flex-wrap: wrap;
+  }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  .viewport { position: relative; flex: 1; min-height: 360px; overflow: hidden; }
+  .viewport canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  .hud {
+    position: absolute; left: 10px; bottom: 10px; padding: 5px 9px; border-radius: 7px;
+    background: rgba(15, 23, 42, 0.82); border: 1px solid var(--border);
+    font-size: 11px; color: #cbd5e1; pointer-events: none;
+  }
+  details.diag {
+    border-top: 1px solid var(--border); background: #0d1424; padding: 6px 12px;
+  }
+  details.diag summary { cursor: pointer; font-weight: 600; font-size: 12px; color: #cbd5e1; }
+  .log {
+    margin-top: 8px; max-height: 160px; overflow-y: auto; font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #070b14; border: 1px solid var(--border); border-radius: 6px; padding: 8px; color: #93c5fd;
+    white-space: pre-wrap;
+  }
+  video#camVideo {
+    width: 100%; max-height: 145px; object-fit: cover; border-radius: 6px;
+    border: 1px solid var(--border); background: #000; display: none; margin-top: 6px;
+  }
+  .hidden-file { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>CoGlue3R Web</h1>
+    <div class="sub">Single-HTML Web Worker · LiteRT.js (@litertjs/core@2.6.0) · Metric .PLY &amp; .GLB</div>
+  </div>
+  <div class="badges">
+    <span class="badge" id="badgeWorker">Worker: init...</span>
+    <span class="badge" id="badgeGpu">WebGPU: probing...</span>
+    <span class="badge ok">WASM32 guard: &le;250 MB/graph</span>
+  </div>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="card">
+      <h2>1. Capture / Input</h2>
+      <div class="row">
+        <button id="btnCamToggle">Webcam</button>
+        <button id="btnSnap" disabled>Snap Frame</button>
+        <button id="btnPickPhotos">Add Photos</button>
+        <button id="btnClearFrames">Clear</button>
+      </div>
+      <video id="camVideo" autoplay playsinline muted></video>
+      <div class="thumbs" id="frameThumbs"></div>
+      <div class="row" style="margin-top:8px;">
+        <button id="btnPickDepth">Add Depth (.png/.npy)</button>
+        <button id="btnInspectGlb" class="blue">Inspect .GLB</button>
+      </div>
+      <div class="status" id="inputStatus">0 frames loaded (capture or pick photos, or inspect an existing .glb).</div>
+      <input class="hidden-file" type="file" id="filePhotos" accept="image/*" multiple />
+      <input class="hidden-file" type="file" id="fileDepth" accept=".png,.npy" multiple />
+      <input class="hidden-file" type="file" id="fileGlb" accept=".glb" />
+    </div>
+
+    <div class="card">
+      <h2>2. LiteRT.js Models (0 custom ops)</h2>
+      <div id="modelList"></div>
+      <div class="row" style="margin-top:8px;">
+        <button id="btnLoadLocal">Load /models/</button>
+        <button id="btnLoadGh">GitHub v1.0.0</button>
+        <button id="btnClearCache">Clear Cache</button>
+      </div>
+      <div class="row-between" style="margin-top:6px;">
+        <label for="selBackend">Accelerator:</label>
+        <select id="selBackend">
+          <option value="webgpu">WebGPU (fallback WASM)</option>
+          <option value="wasm">WASM CPU</option>
+        </select>
+      </div>
+      <input class="hidden-file" type="file" id="fileModel" accept=".tflite" />
+      <div class="status warn" style="margin-top:4px;">
+        Full 4-model in-browser LiteRT stack (<b>66.5 MB total</b>, all &lt; 250 MB WASM32 ceiling): <code>MoGe-2 ViT-S INT8</code> (40.7 MB, <code>1kaiser.github.io/moge2_solv3r</code>) + <code>RaCo + ALIKED-N16 + LightGlue+</code> FP16 (25.84 MB). Also accepts custom depth <code>.png/.npy</code>.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Pipeline &amp; Export</h2>
+      <div class="row-between">
+        <label for="inpVoxel">Voxel size (m):</label>
+        <input id="inpVoxel" type="number" step="0.002" min="0.002" max="0.2" value="0.012" style="width:84px;" />
+      </div>
+      <div class="row-between">
+        <label for="inpRansac">RANSAC iters:</label>
+        <input id="inpRansac" type="number" step="200" min="200" max="5000" value="1500" style="width:84px;" />
+      </div>
+      <div class="row-between">
+        <label for="chkGuard5">5&deg; rotation guard:</label>
+        <input id="chkGuard5" type="checkbox" checked />
+      </div>
+      <button id="btnRun" class="primary" style="width:100%; margin-top:6px;">Run CoGlue3R in Web Worker</button>
+      <div class="progress-wrap"><div class="progress-bar" id="progBar"></div></div>
+      <div class="status" id="runStatus">Idle.</div>
+      <div class="row" style="margin-top:6px;">
+        <button id="btnDlPly" disabled style="flex:1;">Download .PLY</button>
+        <button id="btnDlGlb" disabled class="blue" style="flex:1;">Download .GLB</button>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="toolbar">
+      <div class="tabs">
+        <button id="tab3d" class="active">3D Orbit Point Cloud</button>
+        <button id="tab2d">2D RaCo + LightGlue+ Matches</button>
+      </div>
+      <div class="row">
+        <label style="font-size:11px; color:var(--muted);">Color:
+          <select id="selColorMode">
+            <option value="rgb">RGB</option>
+            <option value="depth">Depth</option>
+          </select>
+        </label>
+        <label style="font-size:11px; color:var(--muted);">Pt:
+          <input id="rngPtSize" type="range" min="1" max="6" step="0.5" value="2.5" style="width:70px; vertical-align:middle;" />
+        </label>
+        <button id="btnResetView">Reset View</button>
+      </div>
+    </div>
+
+    <div class="viewport">
+      <canvas id="canvas3d"></canvas>
+      <canvas id="canvas2d" style="display:none;"></canvas>
+      <div class="hud" id="viewHud">Drag to orbit · Scroll/pinch to zoom · 0 pts (1 unit = 1 m)</div>
+    </div>
+
+    <details class="diag" id="diagDetails">
+      <summary>Diagnostics, Parity Telemetry &amp; Audit Log</summary>
+      <div id="diagMeta" class="status" style="margin-top:6px;">No run completed yet.</div>
+      <div class="log" id="diagLog"></div>
+    </details>
+  </main>
+</div>
+
+<script>
+// Self-contained classic Web Worker factory (ZERO outer-closure references).
+function createCoGlue3RWorker(postFn) {
+  const MAX_WASM_MODEL_BYTES = 250 * 1024 * 1024;
+  const IN_W = 640;
+  const IN_H = 480;
+  const MAX_KPTS = 1024;
+  const DESC_DIM = 128;
+
+  const MODEL_CACHE_NAME = "coglue3r-litert-v1";
+  const LITERT_CDN_ESM = "https://cdn.jsdelivr.net/npm/@litertjs/core@2.6.0/dist/index.js";
+  const LITERT_CDN_WASM = "https://cdn.jsdelivr.net/npm/@litertjs/core@2.6.0/wasm/";
+
+  const state = {
+    litertMod: null,
+    litertReady: false,
+    backend: "none",
+    modelBuffers: {},
+  };
+
+  function emit(msg, transferables) {
+    postFn(msg, transferables);
+  }
+
+  function logLine(text) {
+    emit({ type: "log", text: String(text) });
+  }
+
+  function progress(frac, text) {
+    emit({ type: "progress", frac: Math.max(0, Math.min(1, frac)), text: String(text) });
+  }
+
+  function sampleBorder(arr, h, w, c, ch, x, y) {
+    const xc = Math.max(0, Math.min(w - 1, x));
+    const yc = Math.max(0, Math.min(h - 1, y));
+    const x0 = Math.floor(xc);
+    const y0 = Math.floor(yc);
+    const x1 = Math.min(x0 + 1, w - 1);
+    const y1 = Math.min(y0 + 1, h - 1);
+    const wx = xc - x0;
+    const wy = yc - y0;
+    const v00 = arr[(y0 * w + x0) * c + ch];
+    const v01 = arr[(y0 * w + x1) * c + ch];
+    const v10 = arr[(y1 * w + x0) * c + ch];
+    const v11 = arr[(y1 * w + x1) * c + ch];
+    const top = v00 * (1 - wx) + v01 * wx;
+    const bot = v10 * (1 - wx) + v11 * wx;
+    return top * (1 - wy) + bot * wy;
+  }
+
+  // Exact port of RaCo post-processing (softmax -> 3x3 NMS -> top-K -> T=0.5 subpixel -> Sigma = L L^T -> +0.5 offset).
+  function racoPostprocess(rawScore, ranker, cholesky3, h, w, maxKpts, subpixelTemp) {
+    const total = h * w;
+    const kLimit = maxKpts || MAX_KPTS;
+    const temp = subpixelTemp || 0.5;
+    let maxRaw = -Infinity;
+    for (let i = 0; i < total; i++) {
+      if (rawScore[i] > maxRaw) maxRaw = rawScore[i];
+    }
+    const probs = new Float32Array(total);
+    let sumExp = 0;
+    for (let i = 0; i < total; i++) {
+      const e = Math.exp(rawScore[i] - maxRaw);
+      probs[i] = e;
+      sumExp += e;
+    }
+    const invSum = 1 / Math.max(sumExp, 1e-12);
+    for (let i = 0; i < total; i++) probs[i] *= invSum;
+
+    const cands = [];
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y - 1);
+      const y1 = Math.min(h - 1, y + 1);
+      const row = y * w;
+      for (let x = 0; x < w; x++) {
+        const p = probs[row + x];
+        if (p <= 0) continue;
+        const x0 = Math.max(0, x - 1);
+        const x1 = Math.min(w - 1, x + 1);
+        let isMax = true;
+        for (let ny = y0; ny <= y1 && isMax; ny++) {
+          const nr = ny * w;
+          for (let nx = x0; nx <= x1; nx++) {
+            if (probs[nr + nx] > p) {
+              isMax = false;
+              break;
+            }
+          }
+        }
+        if (isMax) cands.push(row + x);
+      }
+    }
+    cands.sort((a, b) => probs[b] - probs[a]);
+    const count = Math.min(kLimit, cands.length);
+    const kptsXy = new Float32Array(kLimit * 2);
+    const cov4 = new Float32Array(kLimit * 4);
+    const covTrace = new Float32Array(kLimit);
+    const invTemp = 1 / temp;
+    const patch = new Float32Array(9);
+
+    for (let ci = 0; ci < count; ci++) {
+      const flat = cands[ci];
+      const hy = Math.floor(flat / w);
+      const wx = flat % w;
+      let pMax = -Infinity;
+      let pi = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        const yy = hy + dy;
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = wx + dx;
+          const rv = (yy >= 0 && yy < h && xx >= 0 && xx < w) ? rawScore[yy * w + xx] : 0;
+          const sv = rv * invTemp;
+          patch[pi++] = sv;
+          if (sv > pMax) pMax = sv;
+        }
+      }
+      let wSum = 0;
+      let sx = 0;
+      let sy = 0;
+      pi = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const pw = Math.exp(patch[pi++] - pMax);
+          wSum += pw;
+          sx += pw * dx;
+          sy += pw * dy;
+        }
+      }
+      const rawX = wx + sx / Math.max(wSum, 1e-12);
+      const rawY = hy + sy / Math.max(wSum, 1e-12);
+      kptsXy[ci * 2] = rawX + 0.5;
+      kptsXy[ci * 2 + 1] = rawY + 0.5;
+
+      const l0 = sampleBorder(cholesky3, h, w, 3, 0, rawX, rawY);
+      const l1 = sampleBorder(cholesky3, h, w, 3, 1, rawX, rawY);
+      const l2 = sampleBorder(cholesky3, h, w, 3, 2, rawX, rawY);
+      const sxx = l0 * l0;
+      const sxy = l0 * l1;
+      const syy = l1 * l1 + l2 * l2;
+      cov4[ci * 4] = sxx;
+      cov4[ci * 4 + 1] = sxy;
+      cov4[ci * 4 + 2] = sxy;
+      cov4[ci * 4 + 3] = syy;
+      covTrace[ci] = sxx + syy;
+    }
+    if (ranker && ranker.length === 0) {
+      return { keypointsXy: kptsXy, covMatrices: cov4, covTrace, count };
+    }
+    return { keypointsXy: kptsXy, covMatrices: cov4, covTrace, count };
+  }
+
+  function normalizeKeypoints(kptsXy, n, h, w) {
+    const out = new Float32Array(n * 2);
+    const sx = w * 0.5;
+    const sy = h * 0.5;
+    const scale = Math.max(w, h) * 0.5;
+    for (let i = 0; i < n; i++) {
+      out[i * 2] = (kptsXy[i * 2] - sx) / scale;
+      out[i * 2 + 1] = (kptsXy[i * 2 + 1] - sy) / scale;
+    }
+    return out;
+  }
+
+  function lightGluePostprocess(logAssign, fa, fb, n, filterThreshold) {
+    const stride = n + 1;
+    const thr = filterThreshold !== undefined ? filterThreshold : 0.1;
+    const logThr = Math.log(thr);
+    const m0 = new Int32Array(n);
+    const max0 = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const base = i * stride;
+      let bestJ = 0;
+      let bestV = logAssign[base];
+      for (let j = 1; j < n; j++) {
+        const v = logAssign[base + j];
+        if (v > bestV) { bestV = v; bestJ = j; }
+      }
+      m0[i] = bestJ;
+      max0[i] = bestV;
+    }
+    const m1 = new Int32Array(n);
+    for (let j = 0; j < n; j++) {
+      let bestI = 0;
+      let bestV = logAssign[j];
+      for (let i = 1; i < n; i++) {
+        const v = logAssign[i * stride + j];
+        if (v > bestV) { bestV = v; bestI = i; }
+      }
+      m1[j] = bestI;
+    }
+    const pairs = [];
+    for (let i = 0; i < n; i++) {
+      const j = m0[i];
+      if (m1[j] === i && max0[i] > logThr) {
+        const score = Math.exp(max0[i]);
+        const trA = fa.covTrace ? fa.covTrace[i] : 1;
+        const trB = fb.covTrace ? fb.covTrace[j] : 1;
+        pairs.push([i, j, score / (trA + trB + 1)]);
+      }
+    }
+    const count = pairs.length;
+    const ptsA = new Float32Array(count * 2);
+    const ptsB = new Float32Array(count * 2);
+    const weights = new Float32Array(count);
+    const idxA = new Int32Array(count);
+    const idxB = new Int32Array(count);
+    for (let k = 0; k < count; k++) {
+      const [i, j, wt] = pairs[k];
+      idxA[k] = i;
+      idxB[k] = j;
+      ptsA[k * 2] = fa.keypointsXy[i * 2];
+      ptsA[k * 2 + 1] = fa.keypointsXy[i * 2 + 1];
+      ptsB[k * 2] = fb.keypointsXy[j * 2];
+      ptsB[k * 2 + 1] = fb.keypointsXy[j * 2 + 1];
+      weights[k] = wt;
+    }
+    return { ptsA, ptsB, weights, idxA, idxB, count };
+  }
+
+  function det3(a00, a01, a02, a10, a11, a12, a20, a21, a22) {
+    return a00 * (a11 * a22 - a12 * a21) -
+      a01 * (a10 * a22 - a12 * a20) +
+      a02 * (a10 * a21 - a11 * a20);
+  }
+
+  function identity4() {
+    return new Float64Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  }
+
+  function matMul4(a, b) {
+    const c = new Float64Array(16);
+    for (let r = 0; r < 4; r++) {
+      for (let k = 0; k < 4; k++) {
+        const aik = a[r * 4 + k];
+        for (let j = 0; j < 4; j++) c[r * 4 + j] += aik * b[k * 4 + j];
+      }
+    }
+    return c;
+  }
+
+  function svd3x3(h) {
+    const ata = new Float64Array(9);
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        ata[r * 3 + c] = h[0 * 3 + r] * h[0 * 3 + c] + h[1 * 3 + r] * h[1 * 3 + c] + h[2 * 3 + r] * h[2 * 3 + c];
+      }
+    }
+    const v = new Float64Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+    for (let sweep = 0; sweep < 15; sweep++) {
+      for (let p = 0; p < 2; p++) {
+        for (let q = p + 1; q < 3; q++) {
+          const apq = ata[p * 3 + q];
+          if (Math.abs(apq) < 1e-15) continue;
+          const app = ata[p * 3 + p];
+          const aqq = ata[q * 3 + q];
+          const tau = (aqq - app) / (2 * apq);
+          const t = tau >= 0 ? 1 / (tau + Math.hypot(1, tau)) : -1 / (-tau + Math.hypot(1, tau));
+          const c = 1 / Math.hypot(1, t);
+          const s = t * c;
+          ata[p * 3 + p] = app - t * apq;
+          ata[q * 3 + q] = aqq + t * apq;
+          ata[p * 3 + q] = 0;
+          ata[q * 3 + p] = 0;
+          for (let r = 0; r < 3; r++) {
+            if (r !== p && r !== q) {
+              const arp = ata[r * 3 + p];
+              const arq = ata[r * 3 + q];
+              ata[r * 3 + p] = c * arp - s * arq;
+              ata[p * 3 + r] = ata[r * 3 + p];
+              ata[r * 3 + q] = s * arp + c * arq;
+              ata[q * 3 + r] = ata[r * 3 + q];
+            }
+            const vrp = v[r * 3 + p];
+            const vrq = v[r * 3 + q];
+            v[r * 3 + p] = c * vrp - s * vrq;
+            v[r * 3 + q] = s * vrp + c * vrq;
+          }
+        }
+      }
+    }
+    const order = [0, 1, 2].sort((a, b) => ata[b * 3 + b] - ata[a * 3 + a]);
+    const vSort = new Float64Array(9);
+    const sig = new Float64Array(3);
+    for (let c = 0; c < 3; c++) {
+      const idx = order[c];
+      sig[c] = Math.sqrt(Math.max(ata[idx * 3 + idx], 0));
+      for (let r = 0; r < 3; r++) vSort[r * 3 + c] = v[r * 3 + idx];
+    }
+    const u = new Float64Array(9);
+    for (let c = 0; c < 3; c++) {
+      if (sig[c] > 1e-10) {
+        for (let r = 0; r < 3; r++) {
+          u[r * 3 + c] = (h[r * 3] * vSort[c] + h[r * 3 + 1] * vSort[3 + c] + h[r * 3 + 2] * vSort[6 + c]) / sig[c];
+        }
+      }
+    }
+    if (Math.hypot(u[0], u[3], u[6]) < 1e-8) { u[0] = 1; u[3] = 0; u[6] = 0; }
+    if (Math.hypot(u[1], u[4], u[7]) < 1e-8) {
+      const ax = u[0], ay = u[3], az = u[6];
+      const bx = Math.abs(ax) < 0.9 ? -ay : 0;
+      const by = Math.abs(ax) < 0.9 ? ax : -az;
+      const bz = Math.abs(ax) < 0.9 ? 0 : ay;
+      const bl = Math.max(Math.hypot(bx, by, bz), 1e-12);
+      u[1] = bx / bl; u[4] = by / bl; u[7] = bz / bl;
+    }
+    // Preserve H * v[:, 2] / sig[2] when full-rank so Umeyama scale sign is exact!
+    if (sig[2] <= 1e-10) {
+      u[2] = u[3] * u[7] - u[6] * u[4];
+      u[5] = u[6] * u[1] - u[0] * u[7];
+      u[8] = u[0] * u[4] - u[3] * u[1];
+    }
+    return { u, d: sig, v: vSort };
+  }
+
+  function umeyamaSim3(src, tgt, weights, estimateScale) {
+    const n = Math.floor(src.length / 3);
+    if (n < 3) return { scale: 1, transform4x4: identity4() };
+    const estSc = estimateScale !== false;
+    const w = new Float64Array(n);
+    let wSum = 0;
+    for (let i = 0; i < n; i++) {
+      const wi = weights ? Math.max(weights[i], 1e-12) : 1;
+      w[i] = wi;
+      wSum += wi;
+    }
+    const invW = 1 / wSum;
+    let msx = 0, msy = 0, msz = 0, mtx = 0, mty = 0, mtz = 0;
+    for (let i = 0; i < n; i++) {
+      const wi = w[i] * invW;
+      w[i] = wi;
+      const b = i * 3;
+      msx += wi * src[b]; msy += wi * src[b + 1]; msz += wi * src[b + 2];
+      mtx += wi * tgt[b]; mty += wi * tgt[b + 1]; mtz += wi * tgt[b + 2];
+    }
+    const h = new Float64Array(9);
+    let varS = 0;
+    for (let i = 0; i < n; i++) {
+      const wi = w[i];
+      const b = i * 3;
+      const sx = src[b] - msx, sy = src[b + 1] - msy, sz = src[b + 2] - msz;
+      const tx = tgt[b] - mtx, ty = tgt[b + 1] - mty, tz = tgt[b + 2] - mtz;
+      varS += wi * (sx * sx + sy * sy + sz * sz);
+      h[0] += wi * tx * sx; h[1] += wi * tx * sy; h[2] += wi * tx * sz;
+      h[3] += wi * ty * sx; h[4] += wi * ty * sy; h[5] += wi * ty * sz;
+      h[6] += wi * tz * sx; h[7] += wi * tz * sy; h[8] += wi * tz * sz;
+    }
+    const { u, d, v } = svd3x3(h);
+    const uvT = new Float64Array(9);
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        uvT[r * 3 + c] = u[r * 3] * v[c * 3] + u[r * 3 + 1] * v[c * 3 + 1] + u[r * 3 + 2] * v[c * 3 + 2];
+      }
+    }
+    const detUV = det3(uvT[0], uvT[1], uvT[2], uvT[3], uvT[4], uvT[5], uvT[6], uvT[7], uvT[8]);
+    const signZ = detUV < 0 ? -1 : 1;
+    const rot = new Float64Array(9);
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        rot[r * 3 + c] = u[r * 3] * v[c * 3] + u[r * 3 + 1] * v[c * 3 + 1] + signZ * u[r * 3 + 2] * v[c * 3 + 2];
+      }
+    }
+    const scale = estSc ? (d[0] + d[1] + signZ * d[2]) / Math.max(varS, 1e-12) : 1;
+    const trX = mtx - scale * (rot[0] * msx + rot[1] * msy + rot[2] * msz);
+    const trY = mty - scale * (rot[3] * msx + rot[4] * msy + rot[5] * msz);
+    const trZ = mtz - scale * (rot[6] * msx + rot[7] * msy + rot[8] * msz);
+    const t4 = new Float64Array([
+      scale * rot[0], scale * rot[1], scale * rot[2], trX,
+      scale * rot[3], scale * rot[4], scale * rot[5], trY,
+      scale * rot[6], scale * rot[7], scale * rot[8], trZ,
+      0, 0, 0, 1,
+    ]);
+    return { scale, transform4x4: t4 };
+  }
+
+  function makeMulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function ransacUmeyamaSim3(src, tgt, weights, opts) {
+    const o = opts || {};
+    const nIters = o.nIters || 1200;
+    const thr = o.inlierThreshM || 0.045;
+    const thrSq = thr * thr;
+    const scaleMin = o.scaleMin !== undefined ? o.scaleMin : 0.80;
+    const scaleMax = o.scaleMax !== undefined ? o.scaleMax : 1.25;
+    const minInliers = o.minInliers || 16;
+    const minRatio = o.minInlierRatio !== undefined ? o.minInlierRatio : 0.25;
+    const rng = makeMulberry32(o.seed !== undefined ? o.seed : 42);
+    const n = Math.floor(src.length / 3);
+    if (n < 3 || n < minInliers) {
+      return { transform4x4: identity4(), scale: 1, nInliers: 0, inlierRatio: 0, accepted: false, rmseInliers: Infinity };
+    }
+    const s3 = new Float32Array(9);
+    const t3 = new Float32Array(9);
+    let bestInl = -1;
+    let bestScore = -1;
+    let bestT = identity4();
+
+    for (let it = 0; it < nIters; it++) {
+      const i0 = Math.floor(rng() * n);
+      let i1 = Math.floor(rng() * n);
+      while (i1 === i0) i1 = Math.floor(rng() * n);
+      let i2 = Math.floor(rng() * n);
+      while (i2 === i0 || i2 === i1) i2 = Math.floor(rng() * n);
+      const idxs = [i0, i1, i2];
+      for (let k = 0; k < 3; k++) {
+        const sb = idxs[k] * 3, db = k * 3;
+        s3[db] = src[sb]; s3[db + 1] = src[sb + 1]; s3[db + 2] = src[sb + 2];
+        t3[db] = tgt[sb]; t3[db + 1] = tgt[sb + 1]; t3[db + 2] = tgt[sb + 2];
+      }
+      const { scale, transform4x4: t4 } = umeyamaSim3(s3, t3, null, true);
+      if (!Number.isFinite(scale) || scale < scaleMin || scale > scaleMax) continue;
+      let cnt = 0;
+      let sc = 0;
+      for (let i = 0; i < n; i++) {
+        const b = i * 3;
+        const px = t4[0] * src[b] + t4[1] * src[b + 1] + t4[2] * src[b + 2] + t4[3];
+        const py = t4[4] * src[b] + t4[5] * src[b + 1] + t4[6] * src[b + 2] + t4[7];
+        const pz = t4[8] * src[b] + t4[9] * src[b + 1] + t4[10] * src[b + 2] + t4[11];
+        const dx = px - tgt[b], dy = py - tgt[b + 1], dz = pz - tgt[b + 2];
+        if (dx * dx + dy * dy + dz * dz <= thrSq) {
+          cnt++;
+          sc += weights ? weights[i] : 1;
+        }
+      }
+      if (sc > bestScore || (sc === bestScore && cnt > bestInl)) {
+        bestScore = sc; bestInl = cnt; bestT = t4;
+      }
+    }
+    if (bestInl < minInliers) {
+      return { transform4x4: identity4(), scale: 1, nInliers: Math.max(0, bestInl), inlierRatio: Math.max(0, bestInl) / n, accepted: false, rmseInliers: Infinity };
+    }
+    const inlIdx = [];
+    for (let i = 0; i < n; i++) {
+      const b = i * 3;
+      const px = bestT[0] * src[b] + bestT[1] * src[b + 1] + bestT[2] * src[b + 2] + bestT[3];
+      const py = bestT[4] * src[b] + bestT[5] * src[b + 1] + bestT[6] * src[b + 2] + bestT[7];
+      const pz = bestT[8] * src[b] + bestT[9] * src[b + 1] + bestT[10] * src[b + 2] + bestT[11];
+      const dx = px - tgt[b], dy = py - tgt[b + 1], dz = pz - tgt[b + 2];
+      if (dx * dx + dy * dy + dz * dz <= thrSq) inlIdx.push(i);
+    }
+    const m = inlIdx.length;
+    const sRef = new Float32Array(m * 3);
+    const tRef = new Float32Array(m * 3);
+    const wRef = weights ? new Float32Array(m) : null;
+    for (let k = 0; k < m; k++) {
+      const idx = inlIdx[k];
+      sRef[k * 3] = src[idx * 3]; sRef[k * 3 + 1] = src[idx * 3 + 1]; sRef[k * 3 + 2] = src[idx * 3 + 2];
+      tRef[k * 3] = tgt[idx * 3]; tRef[k * 3 + 1] = tgt[idx * 3 + 1]; tRef[k * 3 + 2] = tgt[idx * 3 + 2];
+      if (wRef) wRef[k] = weights[idx];
+    }
+    const fin = umeyamaSim3(sRef, tRef, wRef, true);
+    let sse = 0;
+    for (let k = 0; k < m; k++) {
+      const b = k * 3;
+      const px = fin.transform4x4[0] * sRef[b] + fin.transform4x4[1] * sRef[b + 1] + fin.transform4x4[2] * sRef[b + 2] + fin.transform4x4[3];
+      const py = fin.transform4x4[4] * sRef[b] + fin.transform4x4[5] * sRef[b + 1] + fin.transform4x4[6] * sRef[b + 2] + fin.transform4x4[7];
+      const pz = fin.transform4x4[8] * sRef[b] + fin.transform4x4[9] * sRef[b + 1] + fin.transform4x4[10] * sRef[b + 2] + fin.transform4x4[11];
+      const dx = px - tRef[b], dy = py - tRef[b + 1], dz = pz - tRef[b + 2];
+      sse += dx * dx + dy * dy + dz * dz;
+    }
+    const ratio = m / n;
+    const accepted = m >= minInliers && ratio >= minRatio && fin.scale >= scaleMin && fin.scale <= scaleMax;
+    return { transform4x4: fin.transform4x4, scale: fin.scale, nInliers: m, inlierRatio: ratio, accepted, rmseInliers: Math.sqrt(sse / Math.max(m, 1)) };
+  }
+
+  function rotationDevDeg(tInit, tCur) {
+    const s1 = Math.cbrt(Math.max(Math.abs(det3(tInit[0], tInit[1], tInit[2], tInit[4], tInit[5], tInit[6], tInit[8], tInit[9], tInit[10])), 1e-12));
+    const s2 = Math.cbrt(Math.max(Math.abs(det3(tCur[0], tCur[1], tCur[2], tCur[4], tCur[5], tCur[6], tCur[8], tCur[9], tCur[10])), 1e-12));
+    let tr = 0;
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) tr += (tInit[r * 4 + c] / s1) * (tCur[r * 4 + c] / s2);
+    }
+    const cv = Math.max(-1, Math.min(1, (tr - 1) * 0.5));
+    return Math.acos(cv) * 180 / Math.PI;
+  }
+
+  function guardedPointPolish(srcPts, tgtPts, initT4, maxRotDeg) {
+    const ns = Math.floor(srcPts.length / 3);
+    const nt = Math.floor(tgtPts.length / 3);
+    if (ns < 16 || nt < 16) return initT4.slice();
+    const thrSq = 0.06 * 0.06;
+    const ps = [], pt = [];
+    const stepS = Math.max(1, Math.floor(ns / 250));
+    const stepT = Math.max(1, Math.floor(nt / 500));
+    for (let i = 0; i < ns; i += stepS) {
+      const sb = i * 3;
+      const px = initT4[0] * srcPts[sb] + initT4[1] * srcPts[sb + 1] + initT4[2] * srcPts[sb + 2] + initT4[3];
+      const py = initT4[4] * srcPts[sb] + initT4[5] * srcPts[sb + 1] + initT4[6] * srcPts[sb + 2] + initT4[7];
+      const pz = initT4[8] * srcPts[sb] + initT4[9] * srcPts[sb + 1] + initT4[10] * srcPts[sb + 2] + initT4[11];
+      let bestJ = -1, bestD2 = thrSq;
+      for (let j = 0; j < nt; j += stepT) {
+        const tb = j * 3;
+        const dx = px - tgtPts[tb], dy = py - tgtPts[tb + 1], dz = pz - tgtPts[tb + 2];
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 < bestD2) { bestD2 = d2; bestJ = j; }
+      }
+      if (bestJ >= 0) {
+        ps.push(srcPts[sb], srcPts[sb + 1], srcPts[sb + 2]);
+        pt.push(tgtPts[bestJ * 3], tgtPts[bestJ * 3 + 1], tgtPts[bestJ * 3 + 2]);
+      }
+    }
+    if (ps.length / 3 < 16) return initT4.slice();
+    const ref = umeyamaSim3(new Float32Array(ps), new Float32Array(pt), null, true);
+    return rotationDevDeg(initT4, ref.transform4x4) <= (maxRotDeg || 5.0) ? ref.transform4x4 : initT4.slice();
+  }
+
+  function voxelizePointCloud(xyz, rgb, nrm, voxelM) {
+    const n = Math.floor(xyz.length / 3);
+    if (n === 0 || voxelM <= 0) return { xyz, rgb, nrm, count: n };
+    const inv = 1 / voxelM;
+    const seen = new Set();
+    const ox = [], or = [], on = [];
+    for (let i = 0; i < n; i++) {
+      const b = i * 3;
+      const qx = Math.floor(xyz[b] * inv);
+      const qy = Math.floor(xyz[b + 1] * inv);
+      const qz = Math.floor(xyz[b + 2] * inv);
+      const key = qx + "," + qy + "," + qz;
+      if (!seen.has(key)) {
+        seen.add(key);
+        ox.push(xyz[b], xyz[b + 1], xyz[b + 2]);
+        or.push(rgb[b], rgb[b + 1], rgb[b + 2]);
+        on.push(nrm[b], nrm[b + 1], nrm[b + 2]);
+      }
+    }
+    return { xyz: new Float32Array(ox), rgb: new Uint8Array(or), nrm: new Float32Array(on), count: ox.length / 3 };
+  }
+
+  function exportPlyBytes(xyz, rgb, nrm, comment) {
+    const n = Math.floor(xyz.length / 3);
+    const hdrStr = [
+      "ply",
+      "format binary_little_endian 1.0",
+      "comment " + (comment || "CoGlue3R metric point cloud (1 unit = 1 meter)"),
+      "element vertex " + n,
+      "property float x",
+      "property float y",
+      "property float z",
+      "property float nx",
+      "property float ny",
+      "property float nz",
+      "property uchar red",
+      "property uchar green",
+      "property uchar blue",
+      "end_header",
+      "",
+    ].join("\n");
+    const enc = new TextEncoder();
+    const hdr = enc.encode(hdrStr);
+    const out = new Uint8Array(hdr.length + n * 27);
+    out.set(hdr, 0);
+    const dv = new DataView(out.buffer);
+    let off = hdr.length;
+    for (let i = 0; i < n; i++) {
+      const b = i * 3;
+      dv.setFloat32(off, xyz[b], true);
+      dv.setFloat32(off + 4, xyz[b + 1], true);
+      dv.setFloat32(off + 8, xyz[b + 2], true);
+      dv.setFloat32(off + 12, nrm ? nrm[b] : 0, true);
+      dv.setFloat32(off + 16, nrm ? nrm[b + 1] : 0, true);
+      dv.setFloat32(off + 20, nrm ? nrm[b + 2] : -1, true);
+      out[off + 24] = rgb[b];
+      out[off + 25] = rgb[b + 1];
+      out[off + 26] = rgb[b + 2];
+      off += 27;
+    }
+    return out;
+  }
+
+  function pad4(n) { return (n + 3) & ~3; }
+
+  function srgbU8ToLinearU16(u8) {
+    const c = u8 / 255;
+    const lin = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    return Math.max(0, Math.min(65535, Math.round(lin * 65535)));
+  }
+
+  function exportGlbBytes(xyz, rgb, nrm, nodeName) {
+    const n = Math.floor(xyz.length / 3);
+    let minX = Infinity, minY = Infinity, minZ = Infinity;
+    let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const x = xyz[i * 3], y = xyz[i * 3 + 1], z = xyz[i * 3 + 2];
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+      if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+    }
+    if (n === 0) { minX = minY = minZ = maxX = maxY = maxZ = 0; }
+    const posBytes = n * 12;
+    const nrmBytes = n * 12;
+    const colBytes = n * 8;
+    const posOff = 0;
+    const nrmOff = pad4(posBytes);
+    const colOff = nrmOff + pad4(nrmBytes);
+    const binLen = colOff + pad4(colBytes);
+    const nm = nodeName || "CoGlue3RMetricPointCloud";
+    const jsonObj = {
+      asset: { version: "2.0", generator: "coglue3r-web-v1.0.0", extras: { units: "meters" } },
+      extensionsUsed: ["KHR_materials_unlit"],
+      scene: 0,
+      scenes: [{ nodes: [0] }],
+      nodes: [{ name: nm, mesh: 0 }],
+      meshes: [{ name: nm, primitives: [{ attributes: { POSITION: 0, NORMAL: 1, COLOR_0: 2 }, material: 0, mode: 0 }] }],
+      materials: [{ name: "CoGlue3RPoints", pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 1 }, extensions: { KHR_materials_unlit: {} } }],
+      buffers: [{ byteLength: binLen }],
+      bufferViews: [
+        { buffer: 0, byteOffset: posOff, byteLength: posBytes, target: 34962 },
+        { buffer: 0, byteOffset: nrmOff, byteLength: nrmBytes, target: 34962 },
+        { buffer: 0, byteOffset: colOff, byteLength: colBytes, target: 34962 },
+      ],
+      accessors: [
+        { bufferView: 0, componentType: 5126, count: n, type: "VEC3", min: [minX, minY, minZ], max: [maxX, maxY, maxZ] },
+        { bufferView: 1, componentType: 5126, count: n, type: "VEC3" },
+        { bufferView: 2, componentType: 5123, normalized: true, count: n, type: "VEC4" },
+      ],
+    };
+    const jsonBytes = new TextEncoder().encode(JSON.stringify(jsonObj));
+    const jsonPad = pad4(jsonBytes.length);
+    const totalLen = 12 + 8 + jsonPad + 8 + binLen;
+    const out = new Uint8Array(totalLen);
+    const dv = new DataView(out.buffer);
+    dv.setUint32(0, 0x46546c67, true);
+    dv.setUint32(4, 2, true);
+    dv.setUint32(8, totalLen, true);
+    dv.setUint32(12, jsonPad, true);
+    dv.setUint32(16, 0x4e4f534a, true);
+    out.set(jsonBytes, 20);
+    for (let i = jsonBytes.length; i < jsonPad; i++) out[20 + i] = 0x20;
+    const binHdr = 20 + jsonPad;
+    dv.setUint32(binHdr, binLen, true);
+    dv.setUint32(binHdr + 4, 0x004e4942, true);
+    const bs = binHdr + 8;
+    for (let i = 0; i < n * 3; i++) {
+      dv.setFloat32(bs + posOff + i * 4, xyz[i], true);
+      dv.setFloat32(bs + nrmOff + i * 4, nrm ? nrm[i] : (i % 3 === 2 ? -1 : 0), true);
+    }
+    for (let i = 0; i < n; i++) {
+      const o = bs + colOff + i * 8;
+      dv.setUint16(o, srgbU8ToLinearU16(rgb[i * 3]), true);
+      dv.setUint16(o + 2, srgbU8ToLinearU16(rgb[i * 3 + 1]), true);
+      dv.setUint16(o + 4, srgbU8ToLinearU16(rgb[i * 3 + 2]), true);
+      dv.setUint16(o + 6, 65535, true);
+    }
+    return out;
+  }
+
+  function parseGlbPointCloud(arrayBuf) {
+    const dv = new DataView(arrayBuf);
+    if (dv.getUint32(0, true) !== 0x46546c67) throw new Error("Invalid GLB magic header");
+    const jsonLen = dv.getUint32(12, true);
+    const jsonTxt = new TextDecoder().decode(new Uint8Array(arrayBuf, 20, jsonLen)).trim();
+    const gltf = JSON.parse(jsonTxt);
+    const binHdr = 20 + jsonLen;
+    const binStart = binHdr + 8;
+    const prim = gltf.meshes[0].primitives[0];
+    const posAcc = gltf.accessors[prim.attributes.POSITION];
+    const posBv = gltf.bufferViews[posAcc.bufferView];
+    const n = posAcc.count;
+    const xyz = new Float32Array(n * 3);
+    const posBase = binStart + (posBv.byteOffset || 0) + (posAcc.byteOffset || 0);
+    const posStride = posBv.byteStride || 12;
+    for (let i = 0; i < n; i++) {
+      const o = posBase + i * posStride;
+      xyz[i * 3] = dv.getFloat32(o, true);
+      xyz[i * 3 + 1] = dv.getFloat32(o + 4, true);
+      xyz[i * 3 + 2] = dv.getFloat32(o + 8, true);
+    }
+    const rgb = new Uint8Array(n * 3);
+    if (prim.attributes.COLOR_0 !== undefined) {
+      const cAcc = gltf.accessors[prim.attributes.COLOR_0];
+      const cBv = gltf.bufferViews[cAcc.bufferView];
+      const cBase = binStart + (cBv.byteOffset || 0) + (cAcc.byteOffset || 0);
+      const isU16 = cAcc.componentType === 5123;
+      const isF32 = cAcc.componentType === 5126;
+      const comps = cAcc.type === "VEC4" ? 4 : 3;
+      const elemBytes = isF32 ? 4 : (isU16 ? 2 : 1);
+      const stride = cBv.byteStride || (comps * elemBytes);
+      for (let i = 0; i < n; i++) {
+        const o = cBase + i * stride;
+        for (let k = 0; k < 3; k++) {
+          if (isF32) rgb[i * 3 + k] = Math.max(0, Math.min(255, Math.round(dv.getFloat32(o + k * 4, true) * 255)));
+          else if (isU16) {
+            const lin = dv.getUint16(o + k * 2, true) / 65535;
+            const srgb = lin <= 0.0031308 ? lin * 12.92 : 1.055 * Math.pow(lin, 1 / 2.4) - 0.055;
+            rgb[i * 3 + k] = Math.max(0, Math.min(255, Math.round(srgb * 255)));
+          } else rgb[i * 3 + k] = dv.getUint8(o + k);
+        }
+      }
+    } else {
+      rgb.fill(200);
+    }
+    return { xyz, rgb, nrm: new Float32Array(n * 3), count: n, generator: gltf.asset && gltf.asset.generator };
+  }
+
+  async function ensureLiteRt(preferredBackend) {
+    if (state.litertReady) return state.backend;
+    let useWebGpu = preferredBackend === "webgpu" && typeof navigator !== "undefined" && !!navigator.gpu;
+    if (useWebGpu) {
+      let adapter = null;
+      for (let i = 0; i < 6 && !adapter; i++) {
+        adapter = await navigator.gpu.requestAdapter().catch(() => null);
+        if (!adapter) await new Promise((r) => setTimeout(r, 300));
+      }
+      if (!adapter) useWebGpu = false;
+    }
+    const mod = await import(LITERT_CDN_ESM);
+    if (typeof self !== "undefined" && self.Module) {
+      self.Module.locateFile = (f) => LITERT_CDN_WASM + f;
+    }
+    await mod.loadLiteRt(LITERT_CDN_WASM);
+    state.litertMod = mod;
+    state.litertReady = true;
+    state.backend = useWebGpu ? "webgpu" : "wasm";
+    logLine("LiteRT.js initialized (backend=" + state.backend + ")");
+    emit({ type: "litertReady", backend: state.backend });
+    return state.backend;
+  }
+
+  function safeDelete(obj) {
+    if (obj && typeof obj.delete === "function") obj.delete();
+  }
+
+  async function runCompiledSequential(modelBytes, inputMap, accelerator) {
+    if (modelBytes.byteLength > MAX_WASM_MODEL_BYTES) {
+      throw new Error("Model exceeds 250 MB Emscripten WASM32 ceiling (" + (modelBytes.byteLength / 1048576).toFixed(1) + " MB).");
+    }
+    const mod = state.litertMod;
+    const acc = accelerator === "webgpu" && state.backend === "webgpu" ? "webgpu" : "wasm";
+    const compiled = await mod.loadAndCompile(new Uint8Array(modelBytes), { accelerator: acc });
+    const tracked = new Set();
+    try {
+      const inDetails = compiled.getInputDetails ? compiled.getInputDetails() : [];
+      const inList = [];
+      if (inDetails.length > 0) {
+        for (const d of inDetails) {
+          const cleanName = String(d.name || "").replace(/^serving_default_/, "").replace(/:\d+$/, "");
+          const arr = inputMap[cleanName] || inputMap[d.name];
+          if (!arr) throw new Error("Missing LiteRT input tensor: " + cleanName);
+          const t = new mod.Tensor(arr.data, arr.shape);
+          tracked.add(t);
+          inList.push(t);
+        }
+      } else {
+        for (const k of Object.keys(inputMap)) {
+          const t = new mod.Tensor(inputMap[k].data, inputMap[k].shape);
+          tracked.add(t);
+          inList.push(t);
+        }
+      }
+      const outRaw = await compiled.run(inList);
+      const outArr = Array.isArray(outRaw) ? outRaw : Object.values(outRaw);
+      const outNames = compiled.getOutputDetails ? compiled.getOutputDetails().map((d) => String(d.name || "")) : [];
+      const results = [];
+      for (let i = 0; i < outArr.length; i++) {
+        const ot = outArr[i];
+        tracked.add(ot);
+        const cpuT = typeof ot.moveTo === "function" ? await ot.moveTo("wasm") : ot;
+        tracked.add(cpuT);
+        results.push({ name: outNames[i] || ("out_" + i), data: new Float32Array(cpuT.data()), shape: cpuT.type.layout.dimensions.slice() });
+      }
+      return results;
+    } finally {
+      for (const t of tracked) safeDelete(t);
+      safeDelete(compiled);
+    }
+  }
+
+  // Fallback two-view depth-lifting when no depth .tflite / .png / .npy is supplied.
+  function synthesizeTwoViewStereoCloud(frames, matchPairs) {
+    const f0 = frames[0];
+    const pts = [], cols = [], nrms = [];
+    const fx = IN_W * 0.85, fy = IN_W * 0.85, cx = IN_W * 0.5, cy = IN_H * 0.5;
+    if (matchPairs.length > 0 && matchPairs[0].count >= 8) {
+      const mp = matchPairs[0];
+      for (let i = 0; i < mp.count; i++) {
+        const u0 = mp.ptsA[i * 2], v0 = mp.ptsA[i * 2 + 1];
+        const u1 = mp.ptsB[i * 2], v1 = mp.ptsB[i * 2 + 1];
+        const disp = Math.hypot(u1 - u0, v1 - v0);
+        const z = Math.max(0.5, Math.min(8.0, 0.25 * fx / Math.max(disp, 12)));
+        const x = (u0 - cx) / fx * z;
+        const y = (v0 - cy) / fy * z;
+        pts.push(x, y, z);
+        const px = Math.max(0, Math.min(IN_W - 1, Math.round(u0)));
+        const py = Math.max(0, Math.min(IN_H - 1, Math.round(v0)));
+        const ci = (py * IN_W + px) * 4;
+        cols.push(f0.rgba[ci], f0.rgba[ci + 1], f0.rgba[ci + 2]);
+        nrms.push(0, 0, -1);
+      }
+    } else {
+      // Sparse depth-from-luminance preview cloud so UI never crashes if user has no depth map yet
+      for (let y = 0; y < IN_H; y += 6) {
+        for (let x = 0; x < IN_W; x += 6) {
+          const ci = (y * IN_W + x) * 4;
+          const lum = (0.299 * f0.rgba[ci] + 0.587 * f0.rgba[ci + 1] + 0.114 * f0.rgba[ci + 2]) / 255;
+          const z = 1.2 + (1 - lum) * 1.4;
+          pts.push((x - cx) / fx * z, (y - cy) / fy * z, z);
+          cols.push(f0.rgba[ci], f0.rgba[ci + 1], f0.rgba[ci + 2]);
+          nrms.push(0, 0, -1);
+        }
+      }
+    }
+    return { xyz: new Float32Array(pts), rgb: new Uint8Array(cols), nrm: new Float32Array(nrms) };
+  }
+
+  function rgbaToRgbFloat01(rgba) {
+    const rgb = new Float32Array(IN_H * IN_W * 3);
+    for (let i = 0, j = 0; i < IN_H * IN_W; i++, j += 4) {
+      rgb[i * 3] = rgba[j] / 255;
+      rgb[i * 3 + 1] = rgba[j + 1] / 255;
+      rgb[i * 3 + 2] = rgba[j + 2] / 255;
+    }
+    return rgb;
+  }
+
+  async function handleRunPipeline(msg) {
+    const t0 = Date.now();
+    const { frames, depths, opts } = msg;
+    const hasMatchingModels = !!(state.modelBuffers.raco && state.modelBuffers.aliked && state.modelBuffers.lightglue);
+    const hasDepthModel = !!(state.modelBuffers.depth && state.modelBuffers.depth.byteLength <= MAX_WASM_MODEL_BYTES);
+
+    if (hasMatchingModels || hasDepthModel) {
+      progress(0.05, "Initializing LiteRT.js (" + opts.accelerator + ")...");
+      await ensureLiteRt(opts.accelerator);
+    }
+
+    const feats = [];
+    const matchPairs = [];
+    if (hasMatchingModels && frames.length >= 2) {
+      // Phase 1: RaCo keypoints + 2x2 covariances
+      for (let i = 0; i < frames.length; i++) {
+        progress(0.10 + 0.25 * (i / frames.length), "RaCo keypoints frame " + (i + 1) + "/" + frames.length);
+        const rgb = rgbaToRgbFloat01(frames[i].rgba);
+        const outs = await runCompiledSequential(state.modelBuffers.raco, { image: { data: rgb, shape: [1, IN_H, IN_W, 3] } }, opts.accelerator);
+        let chol = null;
+        const ones = [];
+        for (const o of outs) {
+          if (o.shape[3] === 3) chol = o.data;
+          else ones.push(o);
+        }
+        ones.sort((a, b) => a.name.localeCompare(b.name));
+        const rank = ones[0].data;
+        const raw = ones[1].data;
+        feats.push({ ...racoPostprocess(raw, rank, chol, IN_H, IN_W, MAX_KPTS, 0.5), rgb });
+      }
+      // Phase 2: ALIKED-N16 descriptors
+      for (let i = 0; i < frames.length; i++) {
+        progress(0.38 + 0.20 * (i / frames.length), "ALIKED-N16 descriptors frame " + (i + 1) + "/" + frames.length);
+        const outs = await runCompiledSequential(
+          state.modelBuffers.aliked,
+          { image: { data: feats[i].rgb, shape: [1, IN_H, IN_W, 3] }, kpts_xy: { data: feats[i].keypointsXy, shape: [1, MAX_KPTS, 2] } },
+          opts.accelerator,
+        );
+        feats[i].descriptors = outs[0].data;
+      }
+      // Phase 3: LightGlue+ sequential matching
+      for (let k = 1; k < frames.length; k++) {
+        progress(0.60 + 0.20 * (k / Math.max(1, frames.length - 1)), "LightGlue+ pair " + (k - 1) + " ↔ " + k);
+        const k0n = normalizeKeypoints(feats[k - 1].keypointsXy, MAX_KPTS, IN_H, IN_W);
+        const k1n = normalizeKeypoints(feats[k].keypointsXy, MAX_KPTS, IN_H, IN_W);
+        const outs = await runCompiledSequential(
+          state.modelBuffers.lightglue,
+          {
+            kpts0_norm: { data: k0n, shape: [1, MAX_KPTS, 2] },
+            kpts1_norm: { data: k1n, shape: [1, MAX_KPTS, 2] },
+            desc0: { data: feats[k - 1].descriptors, shape: [1, MAX_KPTS, DESC_DIM] },
+            desc1: { data: feats[k].descriptors, shape: [1, MAX_KPTS, DESC_DIM] },
+          },
+          opts.accelerator,
+        );
+        const mp = lightGluePostprocess(outs[0].data, feats[k - 1], feats[k], MAX_KPTS, 0.1);
+        matchPairs.push(mp);
+        logLine("Pair " + (k - 1) + "<->" + k + ": " + mp.count + " mutual matches");
+      }
+    } else if (frames.length >= 2) {
+      logLine("Matching models not loaded — running without LiteRT RaCo/LightGlue+ (load via /models/ or GitHub v1.0.0).");
+    }
+
+    function resizeRgbaToRgbFloat01(rgba, srcW, srcH, dstW, dstH) {
+      const out = new Float32Array(dstW * dstH * 3);
+      for (let y = 0; y < dstH; y++) {
+        const sy = Math.min(srcH - 1, Math.floor((y + 0.5) * srcH / dstH));
+        const srcRow = sy * srcW * 4;
+        const dstRow = y * dstW * 3;
+        for (let x = 0; x < dstW; x++) {
+          const sx = Math.min(srcW - 1, Math.floor((x + 0.5) * srcW / dstW));
+          const si = srcRow + sx * 4;
+          const di = dstRow + x * 3;
+          out[di] = rgba[si] / 255.0;
+          out[di + 1] = rgba[si + 1] / 255.0;
+          out[di + 2] = rgba[si + 2] / 255.0;
+        }
+      }
+      return out;
+    }
+
+    function disambiguateMoGe2Outputs(outs) {
+      let scale = 1.0, maskArr = null, maskH = 480, maskW = 640;
+      const threeCh = [];
+      for (const o of outs) {
+        const sh = o.shape || [];
+        if (o.data.length === 1) scale = o.data[0];
+        else if (sh.length === 3) { maskArr = o.data; maskH = sh[1]; maskW = sh[2]; }
+        else if (sh.length === 4 && sh[3] === 3) threeCh.push(o);
+      }
+      if (!maskArr || threeCh.length !== 2) {
+        throw new Error("Unexpected MoGe-2 LiteRT outputs: " + outs.map((x) => JSON.stringify(x.shape)).join(", "));
+      }
+      const nPix = maskH * maskW;
+      let dev0 = 0, dev1 = 0, cnt = 0;
+      for (let i = 0; i < nPix; i += 257) {
+        const b = i * 3;
+        const n0 = Math.hypot(threeCh[0].data[b], threeCh[0].data[b + 1], threeCh[0].data[b + 2]);
+        const n1 = Math.hypot(threeCh[1].data[b], threeCh[1].data[b + 1], threeCh[1].data[b + 2]);
+        if (Number.isFinite(n0) && Number.isFinite(n1)) {
+          dev0 += Math.abs(n0 - 1.0);
+          dev1 += Math.abs(n1 - 1.0);
+          cnt++;
+        }
+      }
+      const pts = (cnt > 0 && dev0 <= dev1) ? threeCh[1].data : threeCh[0].data;
+      const depthMeters = new Float32Array(nPix);
+      for (let i = 0; i < nPix; i++) {
+        const z = pts[i * 3 + 2] * scale;
+        depthMeters[i] = (maskArr[i] > 0.5 && Number.isFinite(z) && z > 0.05 && z < 50.0) ? z : 0.0;
+      }
+      return { depthMeters, h: maskH, w: maskW, metricScale: scale };
+    }
+
+    async function runMoGe2LiteRT(framesIn, depthModelBuf, accelerator, progressCb) {
+      const results = [];
+      for (let i = 0; i < framesIn.length; i++) {
+        progressCb(0.06 + 0.24 * (i / framesIn.length), "MoGe-2 ViT-S INT8 depth frame " + (i + 1) + "/" + framesIn.length);
+        const inp = resizeRgbaToRgbFloat01(framesIn[i].rgba, IN_W, IN_H, 560, 420);
+        const outs = await runCompiledSequential(depthModelBuf, { image: { data: inp, shape: [1, 420, 560, 3] } }, accelerator);
+        results.push(disambiguateMoGe2Outputs(outs));
+      }
+      return results;
+    }
+
+    // Fuse depth maps if provided, otherwise run MoGe-2 ViT-S INT8 LiteRT or stereo preview
+    progress(0.84, "Fusing point cloud & exporting metric .PLY / .GLB...");
+    let activeDepths = depths || [];
+    if (activeDepths.length === 0 && state.modelBuffers.depth && frames.length >= 1) {
+      if (!state.litertReady) {
+        await ensureLiteRt(opts.accelerator);
+      }
+      activeDepths = await runMoGe2LiteRT(frames, state.modelBuffers.depth, opts.accelerator, progress);
+      logLine("MoGe-2 ViT-S INT8 produced " + activeDepths.length + " metric depth map(s) (scale=" + activeDepths[0].metricScale.toFixed(3) + ").");
+    }
+    let rawCloud;
+    if (activeDepths.length > 0 && activeDepths[0] && activeDepths[0].depthMeters) {
+      const allX = [], allR = [], allN = [];
+      const fx = IN_W * 0.85, fy = IN_W * 0.85, cx = IN_W * 0.5, cy = IN_H * 0.5;
+      let curT = identity4();
+      const stride = 3;
+      const d0 = activeDepths[0];
+      const backproj = (fr, dp) => {
+        const x = [], r = [], n = [];
+        for (let y = 0; y < dp.h; y += stride) {
+          for (let px = 0; px < dp.w; px += stride) {
+            const z = dp.depthMeters[y * dp.w + px];
+            if (!(z > 0.05 && z < 30 && Number.isFinite(z))) continue;
+            const u = px * (IN_W / dp.w);
+            const v = y * (IN_H / dp.h);
+            x.push((u - cx) / fx * z, (v - cy) / fy * z, z);
+            const ci = (Math.min(IN_H - 1, Math.round(v)) * IN_W + Math.min(IN_W - 1, Math.round(u))) * 4;
+            r.push(fr.rgba[ci], fr.rgba[ci + 1], fr.rgba[ci + 2]);
+            n.push(0, 0, -1);
+          }
+        }
+        return { xyz: new Float32Array(x), rgb: new Uint8Array(r), nrm: new Float32Array(n) };
+      };
+      const c0 = backproj(frames[0], d0);
+      for (let i = 0; i < c0.xyz.length; i++) { allX.push(c0.xyz[i]); allR.push(c0.rgb[i]); allN.push(c0.nrm[i]); }
+      for (let k = 1; k < frames.length && k < activeDepths.length; k++) {
+        const dk = activeDepths[k];
+        if (!dk || !dk.depthMeters) continue;
+        if (matchPairs[k - 1] && matchPairs[k - 1].count >= 16) {
+          const mp = matchPairs[k - 1];
+          const sP = [], tP = [], wP = [];
+          for (let m = 0; m < mp.count; m++) {
+            const u0 = mp.ptsA[m * 2], v0 = mp.ptsA[m * 2 + 1];
+            const u1 = mp.ptsB[m * 2], v1 = mp.ptsB[m * 2 + 1];
+            const z0 = activeDepths[k - 1].depthMeters[Math.min(activeDepths[k - 1].h - 1, Math.round(v0 * activeDepths[k - 1].h / IN_H)) * activeDepths[k - 1].w + Math.min(activeDepths[k - 1].w - 1, Math.round(u0 * activeDepths[k - 1].w / IN_W))];
+            const z1 = dk.depthMeters[Math.min(dk.h - 1, Math.round(v1 * dk.h / IN_H)) * dk.w + Math.min(dk.w - 1, Math.round(u1 * dk.w / IN_W))];
+            if (z0 > 0.05 && z1 > 0.05) {
+              sP.push((u1 - cx) / fx * z1, (v1 - cy) / fy * z1, z1);
+              tP.push((u0 - cx) / fx * z0, (v0 - cy) / fy * z0, z0);
+              wP.push(mp.weights[m]);
+            }
+          }
+          const sim3 = ransacUmeyamaSim3(new Float32Array(sP), new Float32Array(tP), new Float32Array(wP), { nIters: opts.ransacIters, minInliers: 12, minInlierRatio: 0.2 });
+          if (sim3.accepted) {
+            const pol = opts.guard5 ? guardedPointPolish(new Float32Array(sP), new Float32Array(tP), sim3.transform4x4, 5.0) : sim3.transform4x4;
+            curT = matMul4(curT, pol);
+            logLine("Frame " + k + " Sim(3): inliers=" + sim3.nInliers + " (" + (sim3.inlierRatio * 100).toFixed(1) + "%), s=" + sim3.scale.toFixed(3));
+          }
+        }
+        const ck = backproj(frames[k], dk);
+        for (let i = 0; i < ck.xyz.length / 3; i++) {
+          const b = i * 3;
+          allX.push(
+            curT[0] * ck.xyz[b] + curT[1] * ck.xyz[b + 1] + curT[2] * ck.xyz[b + 2] + curT[3],
+            curT[4] * ck.xyz[b] + curT[5] * ck.xyz[b + 1] + curT[6] * ck.xyz[b + 2] + curT[7],
+            curT[8] * ck.xyz[b] + curT[9] * ck.xyz[b + 1] + curT[10] * ck.xyz[b + 2] + curT[11],
+          );
+          allR.push(ck.rgb[b], ck.rgb[b + 1], ck.rgb[b + 2]);
+          allN.push(ck.nrm[b], ck.nrm[b + 1], ck.nrm[b + 2]);
+        }
+      }
+      rawCloud = { xyz: new Float32Array(allX), rgb: new Uint8Array(allR), nrm: new Float32Array(allN) };
+    } else {
+      rawCloud = synthesizeTwoViewStereoCloud(frames, matchPairs);
+    }
+
+    const vox = voxelizePointCloud(rawCloud.xyz, rawCloud.rgb, rawCloud.nrm, opts.voxelM);
+    const ply = exportPlyBytes(vox.xyz, vox.rgb, vox.nrm);
+    const glb = exportGlbBytes(vox.xyz, vox.rgb, vox.nrm);
+    const elapsedMs = Date.now() - t0;
+
+    progress(1.0, "Done in " + (elapsedMs / 1000).toFixed(2) + " s — " + vox.count + " metric pts");
+    emit({
+      type: "result",
+      cloud: { xyz: vox.xyz, rgb: vox.rgb, nrm: vox.nrm, count: vox.count },
+      ply,
+      glb,
+      firstMatch: matchPairs[0] || null,
+      stats: {
+        elapsedMs,
+        backend: state.backend,
+        voxelPoints: vox.count,
+        rawPoints: Math.floor(rawCloud.xyz.length / 3),
+        plyBytes: ply.byteLength,
+        glbBytes: glb.byteLength,
+        matchPairs: matchPairs.map((m) => m.count),
+      },
+    }, [vox.xyz.buffer, vox.rgb.buffer, vox.nrm.buffer, ply.buffer, glb.buffer]);
+  }
+
+  async function handleMessage(msg) {
+    try {
+      if (msg.type === "setModel") {
+        if (msg.buffer.byteLength > MAX_WASM_MODEL_BYTES) {
+          emit({ type: "modelRejected", key: msg.key, bytes: msg.buffer.byteLength, reason: "Exceeds 250 MB Emscripten WASM32 single-graph limit" });
+          return;
+        }
+        state.modelBuffers[msg.key] = msg.buffer;
+        emit({ type: "modelLoaded", key: msg.key, bytes: msg.buffer.byteLength });
+      } else if (msg.type === "parseGlb") {
+        const pc = parseGlbPointCloud(msg.buffer);
+        emit({ type: "glbParsed", cloud: pc }, [pc.xyz.buffer, pc.rgb.buffer, pc.nrm.buffer]);
+      } else if (msg.type === "clearCache") {
+        if (typeof caches !== "undefined") await caches.delete(MODEL_CACHE_NAME);
+        state.modelBuffers = {};
+        emit({ type: "cacheCleared" });
+      } else if (msg.type === "run") {
+        await handleRunPipeline(msg);
+      }
+    } catch (err) {
+      emit({ type: "error", message: String(err && err.message ? err.message : err) });
+    }
+  }
+
+  return {
+    handleMessage,
+    kernels: {
+      racoPostprocess,
+      normalizeKeypoints,
+      lightGluePostprocess,
+      umeyamaSim3,
+      ransacUmeyamaSim3,
+      guardedPointPolish,
+      voxelizePointCloud,
+      exportPlyBytes,
+      exportGlbBytes,
+      parseGlbPointCloud,
+    },
+  };
+}
+
+// =========================================================================
+// Main Thread UI + 3-Tier Worker Bootstrap + Interactive 3D/2D Viewports
+// =========================================================================
+(function () {
+  const MAX_WASM_MB = 250;
+  const GH_RELEASE = "https://github.com/1kaiser/coglue3r/releases/download/v1.0.0";
+  const MODELS = [
+    { key: "raco", name: "RaCo FP16", file: "coglue3r_raco_480x640_fp16.tflite", approx: "1.05 MB", required: true },
+    { key: "aliked", name: "ALIKED-N16 FP16", file: "coglue3r_aliked_n16_480x640_n1024_fp16.tflite", approx: "1.87 MB", required: true },
+    { key: "lightglue", name: "LightGlue+ FP16", file: "coglue3r_raco_lightglue_n1024_fp16.tflite", approx: "22.92 MB", required: true },
+    { key: "depth", name: "MoGe-2 ViT-S INT8", file: "moge2_vits_480x640_int8.tflite", approx: "40.7 MB", required: true, remoteUrl: "https://huggingface.co/1kaiser/solv3r-moge-depthpro2-webgpu/resolve/main/litert/moge2_480x640/moge2_vits_480x640_int8.tflite" },
+  ];
+
+  const app = {
+    workerMode: "init",
+    worker: null,
+    localEngine: null,
+    frames: [],
+    depths: [],
+    modelState: {},
+    pendingModelKey: null,
+    cloud: null,
+    plyBytes: null,
+    glbBytes: null,
+    firstMatch: null,
+    camStream: null,
+    view: { yaw: 0.45, pitch: -0.28, zoom: 1.0, drag: false, lastX: 0, lastY: 0 },
+  };
+
+  const $ = (id) => document.getElementById(id);
+  function log(msg) {
+    const el = $("diagLog");
+    el.textContent += "[" + new Date().toLocaleTimeString() + "] " + msg + "\n";
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function sendToWorker(msg, transfers) {
+    if (app.worker) app.worker.postMessage(msg, transfers || []);
+    else if (app.localEngine) app.localEngine.handleMessage(msg);
+  }
+
+  function handleWorkerMessage(msg) {
+    if (msg.type === "log") {
+      log(msg.text);
+    } else if (msg.type === "progress") {
+      $("progBar").style.width = Math.round(msg.frac * 100) + "%";
+      $("runStatus").className = "status";
+      $("runStatus").textContent = msg.text;
+    } else if (msg.type === "litertReady") {
+      $("badgeGpu").textContent = "LiteRT: " + msg.backend.toUpperCase();
+      $("badgeGpu").className = "badge ok";
+    } else if (msg.type === "modelLoaded") {
+      app.modelState[msg.key] = { status: "ready", bytes: msg.bytes };
+      renderModels();
+      log("Loaded model " + msg.key + " (" + (msg.bytes / 1048576).toFixed(2) + " MB)");
+    } else if (msg.type === "modelRejected") {
+      app.modelState[msg.key] = { status: "err", bytes: msg.bytes, reason: msg.reason };
+      renderModels();
+      $("runStatus").className = "status warn";
+      $("runStatus").textContent = msg.key + " skipped: " + msg.reason;
+      log("GUARD: " + msg.key + " rejected — " + msg.reason);
+    } else if (msg.type === "cacheCleared") {
+      app.modelState = {};
+      renderModels();
+      log("Cleared LiteRT Cache API store.");
+    } else if (msg.type === "glbParsed") {
+      app.cloud = msg.cloud;
+      $("viewHud").textContent = msg.cloud.count.toLocaleString() + " pts (GLB: " + (msg.cloud.generator || "metric") + ")";
+      render3D();
+      log("Parsed GLB: " + msg.cloud.count.toLocaleString() + " vertices");
+    } else if (msg.type === "result") {
+      app.cloud = msg.cloud;
+      app.plyBytes = msg.ply;
+      app.glbBytes = msg.glb;
+      app.firstMatch = msg.firstMatch;
+      $("btnDlPly").disabled = false;
+      $("btnDlGlb").disabled = false;
+      $("diagMeta").textContent =
+        "Worker=" + app.workerMode + " | Backend=" + msg.stats.backend +
+        " | Voxel=" + msg.stats.voxelPoints.toLocaleString() + " pts (raw " + msg.stats.rawPoints.toLocaleString() + ")" +
+        " | PLY=" + (msg.stats.plyBytes / 1024).toFixed(1) + " KB | GLB=" + (msg.stats.glbBytes / 1024).toFixed(1) + " KB" +
+        " | " + (msg.stats.elapsedMs / 1000).toFixed(2) + " s";
+      $("diagDetails").open = true;
+      computeSha256Hex(msg.glb).then((h) => log("GLB SHA-256: " + h.slice(0, 16) + "..."));
+      render3D();
+      render2D();
+    } else if (msg.type === "error") {
+      $("runStatus").className = "status err";
+      $("runStatus").textContent = "Error: " + msg.message;
+      log("ERROR: " + msg.message);
+    }
+  }
+
+  async function computeSha256Hex(u8) {
+    if (!crypto || !crypto.subtle) return "unavailable";
+    const buf = await crypto.subtle.digest("SHA-256", u8);
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function bootWorker() {
+    const src = createCoGlue3RWorker.toString() + "\n" +
+      "const __eng = createCoGlue3RWorker((m, t) => self.postMessage(m, t || []));\n" +
+      "self.onmessage = (e) => __eng.handleMessage(e.data);";
+    try {
+      const blob = new Blob([src], { type: "text/javascript" });
+      const url = URL.createObjectURL(blob);
+      const w = new Worker(url);
+      w.onmessage = (e) => handleWorkerMessage(e.data);
+      w.onerror = (err) => {
+        log("Blob Worker error, falling back to main-thread: " + (err.message || err));
+        w.terminate();
+        app.worker = null;
+        app.localEngine = createCoGlue3RWorker((m) => queueMicrotask(() => handleWorkerMessage(m)));
+        app.workerMode = "main-thread";
+        $("badgeWorker").textContent = "Worker: Main-Thread";
+        $("badgeWorker").className = "badge warn";
+      };
+      app.worker = w;
+      app.workerMode = "blob-worker";
+      $("badgeWorker").textContent = "Worker: Blob OK";
+      $("badgeWorker").className = "badge ok";
+    } catch (e) {
+      app.localEngine = createCoGlue3RWorker((m) => queueMicrotask(() => handleWorkerMessage(m)));
+      app.workerMode = "main-thread";
+      $("badgeWorker").textContent = "Worker: Main-Thread";
+      $("badgeWorker").className = "badge warn";
+    }
+    if (navigator.gpu) {
+      navigator.gpu.requestAdapter().then((a) => {
+        $("badgeGpu").textContent = a ? "WebGPU: Available" : "WebGPU: Fallback WASM";
+        $("badgeGpu").className = a ? "badge ok" : "badge warn";
+      }).catch(() => {
+        $("badgeGpu").textContent = "WebGPU: Fallback WASM";
+        $("badgeGpu").className = "badge warn";
+      });
+    } else {
+      $("badgeGpu").textContent = "WebGPU: Absent (WASM)";
+      $("badgeGpu").className = "badge warn";
+    }
+  }
+
+  function renderModels() {
+    const box = $("modelList");
+    box.innerHTML = "";
+    for (const m of MODELS) {
+      const st = app.modelState[m.key];
+      const div = document.createElement("div");
+      div.className = "model-row";
+      const left = document.createElement("div");
+      left.innerHTML = "<strong>" + m.name + "</strong> <span style='color:#64748b'>(" + m.approx + ")</span>";
+      const right = document.createElement("div");
+      right.className = "row";
+      const pill = document.createElement("span");
+      if (st && st.status === "ready") { pill.className = "pill ready"; pill.textContent = (st.bytes / 1048576).toFixed(1) + " MB"; }
+      else if (st && st.status === "err") { pill.className = "pill err"; pill.textContent = ">" + MAX_WASM_MB + "MB"; }
+      else { pill.className = "pill miss"; pill.textContent = m.required ? "missing" : "optional"; }
+      const btn = document.createElement("button");
+      btn.textContent = "File";
+      btn.style.padding = "2px 6px";
+      btn.style.fontSize = "10.5px";
+      btn.onclick = () => { app.pendingModelKey = m.key; $("fileModel").click(); };
+      right.appendChild(pill);
+      right.appendChild(btn);
+      div.appendChild(left);
+      div.appendChild(right);
+      box.appendChild(div);
+    }
+  }
+
+  async function fetchModel(m, baseUrl, useRemoteOverride) {
+    const url = (useRemoteOverride && m.remoteUrl) ? m.remoteUrl : (baseUrl.replace(/\/$/, "") + "/" + m.file);
+    $("runStatus").textContent = "Fetching " + m.file + "...";
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error("HTTP " + resp.status + " for " + url);
+    const len = Number(resp.headers.get("content-length") || 0);
+    if (len > MAX_WASM_MB * 1024 * 1024) {
+      handleWorkerMessage({ type: "modelRejected", key: m.key, bytes: len, reason: "File is " + (len / 1048576).toFixed(0) + " MB (> 250 MB WASM32 ceiling)" });
+      return;
+    }
+    const buf = await resp.arrayBuffer();
+    sendToWorker({ type: "setModel", key: m.key, buffer: buf }, [buf]);
+  }
+
+  function rasterizeImage(imgSource) {
+    const c = document.createElement("canvas");
+    c.width = 640; c.height = 480;
+    const ctx = c.getContext("2d");
+    ctx.drawImage(imgSource, 0, 0, 640, 480);
+    const data = ctx.getImageData(0, 0, 640, 480);
+    return { rgba: new Uint8ClampedArray(data.data), thumb: c.toDataURL("image/jpeg", 0.7) };
+  }
+
+  function addFrame(fr) {
+    app.frames.push(fr);
+    const im = document.createElement("img");
+    im.src = fr.thumb;
+    im.className = "thumb";
+    $("frameThumbs").appendChild(im);
+    $("inputStatus").textContent = app.frames.length + " frame(s) loaded (" + app.depths.length + " depth maps).";
+  }
+
+  function parseNpyFloat32(buf) {
+    const u8 = new Uint8Array(buf);
+    const dv = new DataView(buf);
+    const hLen = dv.getUint16(8, true);
+    const hdr = new TextDecoder().decode(u8.subarray(10, 10 + hLen));
+    const sm = hdr.match(/'shape':\s*\((\d+),\s*(\d+)/);
+    if (!sm) throw new Error("Unsupported .npy shape header");
+    const h = Number(sm[1]), w = Number(sm[2]);
+    const data = new Float32Array(buf.slice(10 + hLen));
+    return { depthMeters: data, h, w };
+  }
+
+  function render3D() {
+    const cv = $("canvas3d");
+    const dpr = window.devicePixelRatio || 1;
+    const rect = cv.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    cv.width = Math.round(rect.width * dpr);
+    cv.height = Math.round(rect.height * dpr);
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const W = rect.width, H = rect.height;
+    ctx.fillStyle = "#090e1a";
+    ctx.fillRect(0, 0, W, H);
+    if (!app.cloud || app.cloud.count === 0) {
+      ctx.fillStyle = "#64748b";
+      ctx.font = "13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Capture/import frames and run CoGlue3R, or click Inspect .GLB", W / 2, H / 2);
+      return;
+    }
+    const { xyz, rgb, count } = app.cloud;
+    let sx = 0, sy = 0, sz = 0;
+    for (let i = 0; i < count; i++) { sx += xyz[i * 3]; sy += xyz[i * 3 + 1]; sz += xyz[i * 3 + 2]; }
+    const cx = sx / count, cy = sy / count, cz = sz / count;
+    let maxR = 0.2, minZ = Infinity, maxZ = -Infinity;
+    for (let i = 0; i < count; i++) {
+      const dx = xyz[i * 3] - cx, dy = xyz[i * 3 + 1] - cy, dz = xyz[i * 3 + 2] - cz;
+      const r = Math.hypot(dx, dy, dz);
+      if (r > maxR && r < 25) maxR = r;
+      if (xyz[i * 3 + 2] < minZ) minZ = xyz[i * 3 + 2];
+      if (xyz[i * 3 + 2] > maxZ) maxZ = xyz[i * 3 + 2];
+    }
+    const focal = Math.min(W, H) * 0.85 * app.view.zoom;
+    const cosY = Math.cos(app.view.yaw), sinY = Math.sin(app.view.yaw);
+    const cosP = Math.cos(app.view.pitch), sinP = Math.sin(app.view.pitch);
+    const camDist = 2.6 * maxR;
+    const proj = (wx, wy, wz) => {
+      const x = wx - cx, y = -(wy - cy), z = wz - cz;
+      const rx = cosY * x + sinY * z;
+      const rz0 = -sinY * x + cosY * z;
+      const ry = cosP * y - sinP * rz0;
+      const rz = sinP * y + cosP * rz0 + camDist;
+      if (rz <= 0.1) return null;
+      return [W * 0.5 + focal * (rx / rz), H * 0.5 - focal * (ry / rz)];
+    };
+
+    const axisLen = Math.max(0.25, maxR * 0.3);
+    const o = proj(cx, cy, cz);
+    if (o) {
+      [[cx + axisLen, cy, cz, "#ef4444"], [cx, cy + axisLen, cz, "#22c55e"], [cx, cy, cz + axisLen, "#3b82f6"]].forEach(([ax, ay, az, col]) => {
+        const p = proj(ax, ay, az);
+        if (p) { ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); }
+      });
+    }
+
+    const ptSz = Number($("rngPtSize").value);
+    const depthMode = $("selColorMode").value === "depth";
+    const step = Math.max(1, Math.floor(count / 60000));
+    const zSpan = Math.max(maxZ - minZ, 1e-4);
+    for (let i = 0; i < count; i += step) {
+      const p = proj(xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2]);
+      if (!p || p[0] < -4 || p[0] > W + 4 || p[1] < -4 || p[1] > H + 4) continue;
+      if (depthMode) {
+        const t = Math.max(0, Math.min(1, (xyz[i * 3 + 2] - minZ) / zSpan));
+        ctx.fillStyle = "hsl(" + Math.round((1 - t) * 240) + ",85%,58%)";
+      } else {
+        ctx.fillStyle = "rgb(" + rgb[i * 3] + "," + rgb[i * 3 + 1] + "," + rgb[i * 3 + 2] + ")";
+      }
+      ctx.fillRect(p[0] - ptSz * 0.5, p[1] - ptSz * 0.5, ptSz, ptSz);
+    }
+    $("viewHud").textContent = "Drag to orbit · Scroll to zoom · " + count.toLocaleString() + " pts (step " + step + ", 1 unit = 1 m)";
+  }
+
+  function render2D() {
+    const cv = $("canvas2d");
+    const dpr = window.devicePixelRatio || 1;
+    const rect = cv.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    cv.width = Math.round(rect.width * dpr);
+    cv.height = Math.round(rect.height * dpr);
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#090e1a";
+    ctx.fillRect(0, 0, rect.width, rect.height);
+    if (app.frames.length < 2) {
+      ctx.fillStyle = "#64748b";
+      ctx.font = "13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Load at least 2 frames to inspect RaCo + LightGlue+ correspondences", rect.width / 2, rect.height / 2);
+      return;
+    }
+    const halfW = rect.width * 0.5;
+    const h = Math.min(rect.height, halfW * 0.75);
+    const sy = (rect.height - h) * 0.5;
+    const im0 = new Image(), im1 = new Image();
+    im0.onload = () => {
+      ctx.drawImage(im0, 0, sy, halfW, h);
+      im1.onload = () => {
+        ctx.drawImage(im1, halfW, sy, halfW, h);
+        const mp = app.firstMatch;
+        if (!mp) return;
+        const scX = halfW / 640, scY = h / 480;
+        const maxDraw = Math.min(mp.count, 200);
+        for (let i = 0; i < maxDraw; i++) {
+          const ax = mp.ptsA[i * 2] * scX, ay = sy + mp.ptsA[i * 2 + 1] * scY;
+          const bx = halfW + mp.ptsB[i * 2] * scX, by = sy + mp.ptsB[i * 2 + 1] * scY;
+          ctx.strokeStyle = "rgba(16,185,129,0.55)";
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+          ctx.fillStyle = "#fbbf24";
+          ctx.beginPath(); ctx.arc(ax, ay, 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(bx, by, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+      };
+      im1.src = app.frames[1].thumb;
+    };
+    im0.src = app.frames[0].thumb;
+  }
+
+  function downloadBytes(bytes, filename, mime) {
+    const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    const a = document.createElement("a");
+    a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // Event wiring
+  $("btnCamToggle").onclick = async () => {
+    const v = $("camVideo");
+    if (app.camStream) {
+      app.camStream.getTracks().forEach((t) => t.stop());
+      app.camStream = null; v.style.display = "none"; $("btnSnap").disabled = true;
+      return;
+    }
+    try {
+      app.camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      v.srcObject = app.camStream; v.style.display = "block"; $("btnSnap").disabled = false;
+    } catch (e) { log("Webcam error: " + e.message); }
+  };
+  $("btnSnap").onclick = () => { addFrame(rasterizeImage($("camVideo"))); };
+  $("btnPickPhotos").onclick = () => $("filePhotos").click();
+  $("filePhotos").onchange = async (e) => {
+    for (const f of e.target.files) {
+      const bmp = await createImageBitmap(f);
+      addFrame(rasterizeImage(bmp));
+      bmp.close();
+    }
+    e.target.value = "";
+  };
+  $("btnPickDepth").onclick = () => $("fileDepth").click();
+  $("fileDepth").onchange = async (e) => {
+    for (const f of e.target.files) {
+      if (f.name.endsWith(".npy")) {
+        app.depths.push(parseNpyFloat32(await f.arrayBuffer()));
+      } else {
+        const bmp = await createImageBitmap(f);
+        const c = document.createElement("canvas");
+        c.width = 640; c.height = 480;
+        const ctx = c.getContext("2d");
+        ctx.drawImage(bmp, 0, 0, 640, 480);
+        const px = ctx.getImageData(0, 0, 640, 480).data;
+        const dm = new Float32Array(640 * 480);
+        for (let i = 0; i < dm.length; i++) dm[i] = (px[i * 4] / 255) * 4.0;
+        app.depths.push({ depthMeters: dm, h: 480, w: 640 });
+        bmp.close();
+      }
+    }
+    $("inputStatus").textContent = app.frames.length + " frame(s), " + app.depths.length + " depth map(s).";
+    e.target.value = "";
+  };
+  $("btnInspectGlb").onclick = () => $("fileGlb").click();
+  $("fileGlb").onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const buf = await f.arrayBuffer();
+    sendToWorker({ type: "parseGlb", buffer: buf }, [buf]);
+    e.target.value = "";
+  };
+  $("btnClearFrames").onclick = () => {
+    app.frames = []; app.depths = []; app.firstMatch = null;
+    $("frameThumbs").innerHTML = "";
+    $("inputStatus").textContent = "0 frames loaded.";
+  };
+  $("fileModel").onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f || !app.pendingModelKey) return;
+    const buf = await f.arrayBuffer();
+    sendToWorker({ type: "setModel", key: app.pendingModelKey, buffer: buf }, [buf]);
+    e.target.value = "";
+  };
+  $("btnLoadLocal").onclick = async () => {
+    for (const m of MODELS.filter((x) => x.required)) {
+      await fetchModel(m, "/models").catch((e) => log("Local load error: " + e.message));
+    }
+  };
+  $("btnLoadGh").onclick = async () => {
+    for (const m of MODELS.filter((x) => x.required)) {
+      await fetchModel(m, GH_RELEASE, true).catch((e) => log("Remote load error: " + e.message));
+    }
+  };
+  $("btnClearCache").onclick = () => sendToWorker({ type: "clearCache" });
+  $("btnRun").onclick = () => {
+    if (app.frames.length === 0) {
+      $("runStatus").textContent = "Add or capture at least 1 frame first.";
+      return;
+    }
+    const framesCopy = app.frames.map((f) => ({ rgba: new Uint8ClampedArray(f.rgba) }));
+    const depthsCopy = app.depths.map((d) => ({ depthMeters: new Float32Array(d.depthMeters), h: d.h, w: d.w }));
+    sendToWorker({
+      type: "run",
+      frames: framesCopy,
+      depths: depthsCopy,
+      opts: {
+        accelerator: $("selBackend").value,
+        voxelM: Number($("inpVoxel").value),
+        ransacIters: Number($("inpRansac").value),
+        guard5: $("chkGuard5").checked,
+      },
+    });
+  };
+  $("btnDlPly").onclick = () => app.plyBytes && downloadBytes(app.plyBytes, "coglue3r_metric.ply", "application/octet-stream");
+  $("btnDlGlb").onclick = () => app.glbBytes && downloadBytes(app.glbBytes, "coglue3r_metric.glb", "model/gltf-binary");
+
+  $("tab3d").onclick = () => { $("tab3d").classList.add("active"); $("tab2d").classList.remove("active"); $("canvas3d").style.display = "block"; $("canvas2d").style.display = "none"; render3D(); };
+  $("tab2d").onclick = () => { $("tab2d").classList.add("active"); $("tab3d").classList.remove("active"); $("canvas2d").style.display = "block"; $("canvas3d").style.display = "none"; render2D(); };
+  $("selColorMode").onchange = render3D;
+  $("rngPtSize").oninput = render3D;
+  $("btnResetView").onclick = () => { app.view.yaw = 0.45; app.view.pitch = -0.28; app.view.zoom = 1.0; render3D(); };
+
+  const c3 = $("canvas3d");
+  c3.onpointerdown = (e) => { app.view.drag = true; app.view.lastX = e.clientX; app.view.lastY = e.clientY; c3.setPointerCapture(e.pointerId); };
+  c3.onpointermove = (e) => {
+    if (!app.view.drag) return;
+    app.view.yaw += (e.clientX - app.view.lastX) * 0.008;
+    app.view.pitch = Math.max(-1.45, Math.min(1.45, app.view.pitch + (e.clientY - app.view.lastY) * 0.008));
+    app.view.lastX = e.clientX; app.view.lastY = e.clientY;
+    render3D();
+  };
+  c3.onpointerup = () => { app.view.drag = false; };
+  c3.onwheel = (e) => { e.preventDefault(); app.view.zoom = Math.max(0.35, Math.min(6, app.view.zoom * (e.deltaY > 0 ? 0.9 : 1.1))); render3D(); };
+  window.addEventListener("resize", () => { render3D(); render2D(); });
+
+  window.COGLUE3R_WEB_API = {
+    getState: () => ({ workerMode: app.workerMode, frames: app.frames.length, models: app.modelState, points: app.cloud ? app.cloud.count : 0 }),
+    exportPly: () => app.plyBytes,
+    exportGlb: () => app.glbBytes,
+  };
+
+  renderModels();
+  bootWorker();
+  render3D();
+})();
+</script>
+</body>
+</html>
